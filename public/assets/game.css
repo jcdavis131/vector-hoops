@@ -81,7 +81,7 @@
 }
 :where(.game--play) .court-slot{
   font-family: var(--font-display); font-size: var(--t-xs); font-weight: 600; font-stretch: 112%;
-  letter-spacing: .14em; text-transform: uppercase; color: var(--fg-3);
+  letter-spacing: 0; color: var(--fg-3);
 }
 :where(.game--play) .court-name{ margin: 4px 0; font-family: var(--font-text); font-size: var(--t-sm); font-weight: 650; line-height: 1.2; color: var(--fg); font-variant-numeric: tabular-nums; }
 :where(.game--play) .court-meta{ font-family: var(--font-text); font-size: var(--t-xs); color: var(--fg-2); }
@@ -95,7 +95,7 @@
 :where(.game--play) .suit-tag{
   display: inline-block; margin-left: 6px; padding: 2px 7px; vertical-align: 1px;
   font-family: var(--font-display); font-size: var(--t-xs); font-weight: 700; font-stretch: 112%;
-  letter-spacing: .12em; text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--accent-2); background: var(--accent-wash); border: 1px solid var(--accent-line); border-radius: 999px;
 }
 :where(.game--play) .lineup-bar,
@@ -106,7 +106,7 @@
 :where(.game--play) .reward{
   display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
   font-family: var(--font-display); font-size: var(--t-xs); font-weight: 600; font-stretch: 112%;
-  letter-spacing: .1em; text-transform: uppercase; color: var(--fg-2);
+  letter-spacing: 0; color: var(--fg-2);
   background: none; border: 1px solid var(--line-2); border-radius: 999px;
 }
 
@@ -202,7 +202,7 @@
 :where(.game--play) .copy-panel__text{ width: 100%; min-height: 150px; font-family: var(--font-code); font-size: var(--t-sm); line-height: 1.6; }
 :where(.game--play).is-sheet-open{ overflow: hidden; }
 :where(.game--play) .twin-why{ margin-top: var(--s-3); padding-top: 14px; border-top: 1px solid var(--line); }
-:where(.game--play) .twin-why__label{ margin-bottom: var(--s-2); font-size: var(--t-xs); letter-spacing: .14em; text-transform: uppercase; color: var(--fg-2); }
+:where(.game--play) .twin-why__label{ margin-bottom: var(--s-2); font-size: var(--t-xs); letter-spacing: 0; color: var(--fg-2); }
 :where(.game--play) .twin-why__chips{ display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: 10px; }
 :where(.game--play) .twin-why__differ{ font-size: var(--t-sm); }
 :where(.game--play) .twin-why__thin{ margin-top: var(--s-2); font-size: var(--t-sm); font-style: italic; color: var(--fg-2); }
@@ -257,7 +257,7 @@
 :where(.game--map) .game-modes{ display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
 :where(.game--map) .mh-meta{
   margin: 0 0 6px; font-family: var(--font-display); font-size: var(--t-xs); font-weight: 600; font-stretch: 112%;
-  letter-spacing: .12em; text-transform: uppercase; color: var(--fg-2);
+  letter-spacing: 0; color: var(--fg-2);
 }
 :where(.game--map) .mh-replay{ padding: 1px 8px; border-radius: var(--radius); color: var(--fg); background: var(--accent-wash); }
 :where(.game--map) .mh-given{ margin: 4px 0 0; font-size: var(--t-sm); color: var(--fg-2); }

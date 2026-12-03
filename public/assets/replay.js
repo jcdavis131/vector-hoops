@@ -794,7 +794,7 @@
           var qh='<table class="gc-box__table"><thead><tr><th scope="col"><span class="visually-hidden">Team</span></th>';
           for(var qi=0;qi<maxQ;qi++)qh+='<th scope="col">'+(qi<4?'Q'+(qi+1):'OT'+(qi-3))+'</th>';
           qh+='<th scope="col">T</th></tr></thead><tbody>';
-          g.quarters.forEach(function(q){qh+='<tr><th scope="row">'+q.abbr+'</th>';for(var qj=0;qj<maxQ;qj++)qh+='<td>'+(q.q[qj]!=null?q.q[qj]:'')+'</td>';qh+='<td>'+(q.t!=null?q.t:'')+'</td></tr>';});
+          g.quarters.forEach(function(q){qh+='<tr><th scope="row">'+String(q.abbr==null?'':q.abbr).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];})+'</th>';for(var qj=0;qj<maxQ;qj++)qh+='<td>'+(q.q[qj]!=null?q.q[qj]:'')+'</td>';qh+='<td>'+(q.t!=null?q.t:'')+'</td></tr>';});
           qEl.innerHTML=qh+'</tbody></table>';
         }
         window.GameCenter.renderFeed(document.getElementById('gcFeed'),rows,'all',function(idx){

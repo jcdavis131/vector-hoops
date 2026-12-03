@@ -25,8 +25,8 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"/>
 <link rel="manifest" href="/manifest.json"/>
 <link rel="stylesheet" href="/assets/fonts.css?v=8f376b2a"/>
-<link rel="stylesheet" href="/assets/atlas.css?v=c19812f9"/>
-<link rel="stylesheet" href="/assets/shell.css?v=1c3df1f9"/>
+<link rel="stylesheet" href="/assets/atlas.css?v=a4b382f9"/>
+<link rel="stylesheet" href="/assets/shell.css?v=98d6bb3a"/>
 <style>
 /* Ground, ink and type come from atlas.css in both themes (wave 1.2: the page's
    light :root/body pins were removed so the night board can flip them). */
@@ -38,7 +38,7 @@ a{color:inherit}
   padding:12px var(--page-gutter) calc(96px + env(safe-area-inset-bottom));
   display:flex;flex-direction:column;gap:16px;
 }
-.title-card__eyebrow{margin:0 0 6px;font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--fg-2)}
+.title-card__eyebrow{margin:0 0 6px;font-family:var(--mono);font-size:12px;letter-spacing: 0;color:var(--fg-2)}
 .title-card__title{margin:0 0 10px;font-size:clamp(32px,7vw,46px);letter-spacing:-.02em;line-height:1.04}
 .title-card__lede{margin:0 0 16px;max-width:64ch;font-size:16px;line-height:1.6;color:var(--fg-2)}
 /* date nav */
@@ -57,7 +57,7 @@ a{color:inherit}
 .sched-game:hover{border-color:var(--fg)}
 .sg-teams{font-family:var(--mono);font-weight:700;min-width:120px}
 .sg-mid{flex:1;color:var(--fg-2);font-size:15px}
-.sg-where{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--fg-2)}
+.sg-where{font-family:var(--mono);font-size:12px;letter-spacing: 0;color:var(--fg-2)}
 .live-dot{color:var(--accent)}
 .rp-muted{color:var(--fg-2)}
 .sched-note{font-size:14px;color:var(--fg-2);max-width:72ch}

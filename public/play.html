@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>Play — Daily Court — Vector Hoops</title>
+<title>Play: Daily Court | Vector Hoops</title>
 <meta name="description" content="Daily Court: five past All-Stars a day, the same five for everyone. Find each one’s closest modern twin in six guesses."/>
 <link rel="canonical" href="https://hoops.dumbmodel.com/play"/>
 <meta name="color-scheme" content="light dark"/>
@@ -20,9 +20,9 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"/>
 <link rel="manifest" href="/manifest.json"/>
 <link rel="stylesheet" href="assets/fonts.css?v=8f376b2a"/>
-<link rel="stylesheet" href="/assets/atlas.css?v=c19812f9"/>
-<link rel="stylesheet" href="/assets/shell.css?v=1c3df1f9"/>
-<link rel="stylesheet" href="/assets/game.css?v=237562bc"/>
+<link rel="stylesheet" href="/assets/atlas.css?v=a4b382f9"/>
+<link rel="stylesheet" href="/assets/shell.css?v=98d6bb3a"/>
+<link rel="stylesheet" href="/assets/game.css?v=9ac1b825"/>
 </head><body class="game game--play">
 <a class="skip-link" href="#main">Skip to content</a>
 <noscript><div role="alert" class="noscript-note">Daily Court needs JavaScript to deal the puzzles and draw the map.</div></noscript>
@@ -32,7 +32,7 @@
 
   <header class="title-card" id="game-header">
     <div class="title-card__eyebrow"><span id="header-mode-label">DAILY COURT • 5× PAST → MODERN</span><span id="mode-badge" class="visually-hidden">DAILY 5</span></div>
-    <h1 class="title-card__title" id="game-title">Find the <em>modern twin</em></h1>
+    <h1 class="title-card__title" id="game-title">Find the modern twin</h1>
     <p class="title-card__lede" id="game-subtitle">Daily Court — find each past All-Star’s modern twin. 5 puzzles, 6 tries each, the same five for everyone today.</p>
     <div class="game-status">
       <div class="game-status__side"><span class="pill" id="puzzle-pill">Court</span><span class="pill" id="streak-pill">streak 0</span></div>
@@ -61,14 +61,14 @@
   <div class="card" id="daily-court" hidden>
     <div class="court-top">
       <div><div class="small-mono"><span id="court-mode-name">Daily Court</span> — <span id="court-day-label">Today</span></div><h2 class="hd"><span id="court-solved">0</span><span id="court-total">/5</span> solved • <span id="court-guesses">0</span> <span id="court-guesses-word">guesses</span></h2></div>
-      <div class="court-top__actions"><span class="pill" id="court-streak-pill" title="Current daily streak">🔥 streak 0</span><button class="chip-link" id="btn-copy-court" type="button">📋 Copy court</button></div>
+      <div class="court-top__actions"><span class="pill" id="court-streak-pill" title="Current daily streak">🔥 streak 0</span><button class="chip-link" id="btn-copy-court" type="button">Copy court</button></div>
     </div>
     <div class="court-grid" id="court-grid"></div>
     <div class="lineup-bar" id="lineup-bar"></div>
     <div class="rewards-row" id="rewards-row">
       <span class="reward" id="reward-1"><span>✓</span> 1 solved → streak saved</span>
-      <span class="reward" id="reward-3"><span>★</span> 3 solved → Sharpshooter + hint unlock</span>
-      <span class="reward" id="reward-5"><span>🏆</span> 5 solved → Full Court perfect</span>
+      <span class="reward" id="reward-3">3 solved: Sharpshooter and a hint</span>
+      <span class="reward" id="reward-5">5 solved: Full Court perfect</span>
     </div>
   </div>
 
@@ -96,14 +96,14 @@
         </div>
       </div>
       <div class="past-card__actions">
-        <button id="btn-random" class="btn" type="button">🎲 Random</button>
+        <button id="btn-random" class="btn" type="button">Random</button>
         <button id="btn-new" class="btn btn-accent" type="button">Daily Court</button>
       </div>
     </div>
   </div>
 
   <div class="card vh-truth" id="guess-card">
-    <div class="ready-banner" id="ready-banner"><div class="ready-banner__body"><h3>▶ Ready? First guess begins game</h3><p>Type a 2025–26 player below. You get 6 tries, with warmer or colder after each.</p></div><button class="btn btn-primary" id="btn-focus-guess" type="button">Start typing →</button></div>
+    <div class="ready-banner" id="ready-banner"><div class="ready-banner__body"><h3>▶ Ready? First guess begins game</h3><p>Type a 2025–26 player below. You get 6 tries, with warmer or colder after each.</p></div><button class="btn btn-primary" id="btn-focus-guess" type="button">Start typing</button></div>
     <div class="answer">
       <div class="answer__head"><label class="small-mono" for="guess-input">Guess modern — turn <span id="turn-count">1</span>/6 • <span id="slot-label-wrap">slot <span id="slot-label">1</span>/5</span></label><span class="pill" id="warm-label" hidden role="status" aria-live="polite"></span></div>
       <div class="suggest"><input id="guess-input" class="input" placeholder="Type modern — e.g., Wembanyama, SGA, Ant" autocomplete="off" spellcheck="false" disabled/><ul id="guess-suggest" hidden data-hide="attr"></ul></div>
@@ -123,7 +123,7 @@
       <div class="onboard-step"><span class="onboard-step__num">2</span><div><b>Watch the map</b><p>Every guess lands on the map as a ring around its dot. The marked point is the mystery player; tap a 2025–26 dot to fill in that name.</p></div></div>
       <div class="onboard-step"><span class="onboard-step__num">3</span><div><b>Streaks</b><p>Solve 1 a day to keep your streak. 3 earns Sharpshooter, all 5 is a perfect court. Refresh won’t change the five, and progress saves per slot.</p></div></div>
     </div>
-    <div class="sheet__actions"><button class="btn btn-primary" id="btn-onboard-play" type="button">▶ Play Court</button><button class="btn" id="btn-onboard-random" type="button">🎲 Random</button></div>
+    <div class="sheet__actions"><button class="btn btn-primary" id="btn-onboard-play" type="button">▶ Play Court</button><button class="btn" id="btn-onboard-random" type="button">Random</button></div>
   </div>
 </div>
 
@@ -135,7 +135,7 @@
 <script src="assets/pwa-install.js?v=b954d9d1" defer></script><script src="assets/audio.js?v=52cfa0d8" defer></script><script src="assets/pixel-avatar.js?v=6216d2ba" defer></script><script src="assets/team-logo.js?v=864a7981" defer></script><script src="assets/viral-share.js?v=b0005cae" defer></script><script src="assets/daily-ledger.js?v=4d0840fa" defer></script><script src="assets/past-modern-game.js?v=96ac2ed8" defer></script><script src="assets/served-constants.js?v=8ba12340" defer></script><script src="/assets/twin-bands.js?v=0a191313" defer></script><script src="/assets/twin-explainer.js?v=959b4c2a" defer></script>
 <script src="/assets/embed-3d.js?v=ef5fd894" defer></script>
 <script src="assets/game-mechanics.js?v=f29d5fc5" defer></script>
-<script src="assets/play-engine.js?v=ac9335a6"></script>
+<script src="assets/play-engine.js?v=f5f05ca8"></script>
 <script src="assets/engagement.js?v=dfd25457" defer></script>
 <script src="assets/inline-play.js?v=81a5dee8"></script>
 <!-- footer:stamped -->

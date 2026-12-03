@@ -19,11 +19,11 @@
 /* ---- game list ---- */
 .rp-gamelist{ display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; padding: 4px 2px 8px; }
 .rp-live-link{ display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px;
-  font-family: var(--font-display); font-size: var(--t-xs); font-weight: 700; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg); }
+  font-family: var(--font-display); font-size: var(--t-xs); font-weight: 700; letter-spacing: 0; color: var(--fg); }
 .rp-games select.rp-filter{ width: auto; min-height: 44px; }
 .rp-dategroup{ flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 10px; }
 .rp-dategroup h3{ flex: 1 1 100%; margin: var(--s-2) 0 0; font-family: var(--font-display); font-size: var(--t-xs); font-weight: 700;
-  letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg-3); }
+  letter-spacing: 0; color: var(--fg-3); }
 .rp-game{ flex: 0 0 auto; display: grid; grid-template-columns: auto auto; gap: 2px 12px; align-items: center;
   min-height: 44px; padding: 10px 14px; cursor: pointer; text-align: left;
   font-family: var(--font-code); font-size: var(--t-sm); font-weight: 700; color: var(--fg);
@@ -47,7 +47,7 @@
 .rp-buttons .btn{ padding: 0 14px; }
 .rp-buttons .rp-play{ min-width: 64px; font-size: var(--t-base); }
 .rp-speed, .rp-check{ display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
-  font-family: var(--font-display); font-size: var(--t-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--fg); cursor: pointer; }
+  font-family: var(--font-display); font-size: var(--t-xs); font-weight: 600; letter-spacing: 0; color: var(--fg); cursor: pointer; }
 .rp-speed select{ width: auto; min-height: 44px; padding: 0 10px; }
 .rp-check input{ width: 22px; height: 22px; margin: 0; accent-color: var(--coin-2); }
 .rp-timeline{ position: relative; margin-top: 12px; }

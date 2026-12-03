@@ -1078,7 +1078,7 @@
     $('#btn-random').addEventListener('click', ()=>{ const p=VHPastModern.pickRandomPast(); location.href='/play?mode=random&r='+p.i; });
     $('#btn-new').addEventListener('click', ()=>{ location.href='/play'; });
     $('#btn-copy-court')?.addEventListener('click', async ()=>{
-      const s=VHPastModern.state(); const url=location.origin+'/play?day='+s.dayKey; const court=s.dailyPool.map((p,i)=>`${i+1}. ${p.n} ${p.s}`).join('\n'); const text=`Daily Court ${s.dayKey} — 5 puzzles\n${court}\n${url}`; const ok=await copyTextVerified(text); confirmShare($('#btn-copy-court'), ok?'copied':false, '📋 Copy court'); if(!ok) toastMsg('Copy failed \u2014 try again');
+      const s=VHPastModern.state(); const url=location.origin+'/play?day='+s.dayKey; const court=s.dailyPool.map((p,i)=>`${i+1}. ${p.n} ${p.s}`).join('\n'); const text=`Daily Court ${s.dayKey} — 5 puzzles\n${court}\n${url}`; const ok=await copyTextVerified(text); confirmShare($('#btn-copy-court'), ok?'copied':false, 'Copy court'); if(!ok) toastMsg('Copy failed \u2014 try again');
     });
     // One confirmation pattern for every share control (panel v3 G2): the share
     // call's result drives the button label, so a share is never silent.
