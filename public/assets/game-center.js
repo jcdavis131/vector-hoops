@@ -285,7 +285,15 @@
         li.innerHTML = '<span class="gc-feed__clock">' + esc(r.label) + '</span>' +
           '<span class="gc-feed__text">' + esc(r.text) + '</span>' +
           '<span class="gc-feed__score">' + esc(r.away) + '–' + esc(r.home) + '</span>';
-        if (onSeek) li.addEventListener('click', function () { onSeek(r.idx); });
+        if (onSeek) {
+          // Seekable rows are buttons to keyboard and screen-reader users too.
+          li.tabIndex = 0;
+          li.setAttribute('role', 'button');
+          li.addEventListener('click', function () { onSeek(r.idx); });
+          li.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onSeek(r.idx); }
+          });
+        }
       }
       el.appendChild(li);
     });

@@ -2,6 +2,13 @@
 (function (root) {
   'use strict';
 
+  // ?team= is user input and reaches innerHTML; escape it.
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
   function gamesForTeam(index, abbr) {
     abbr = String(abbr || '').toUpperCase();
     return (index && index.games || []).filter(function (g) {
@@ -44,7 +51,7 @@
       var games = gamesForTeam(replays, pick);
       if (!meta) {
         panel.innerHTML = '<div class="empty-state"><h2 class="empty-state__title">Unknown team</h2>' +
-          '<p class="empty-state__body">No row in teams.json for ' + pick + '.</p></div>';
+          '<p class="empty-state__body">No row in teams.json for ' + esc(pick) + '.</p></div>';
         return;
       }
       var rows = people.map(function (p) {
