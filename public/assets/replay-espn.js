@@ -144,6 +144,6 @@
     };
   }
 
-  var api = { toGame: toGame, summaryUrl: function (id) { return SUM + id; }, TYPES: TYPES };
+  var api = { toGame: toGame, summaryUrl: function (id) { return SUM + encodeURIComponent(id); }, TYPES: TYPES };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.ReplayESPN = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -1,6 +1,6 @@
 
 const SB='https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard';
-const SUM=id=>`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${id}`;
+const SUM=id=>`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${encodeURIComponent(id)}`;
 let games=[], cur=null, lastUpd=null, lastOkAt=null;
 // feedPoll rules: 1 a response sets the next step. 2 a hidden tab sets no timer.
 // 3 Refresh sends at most one request. 4 a new game or day stops the poll.
@@ -1062,7 +1062,7 @@ function renderRuns(d,g,idx){
   if(!all.length){el.innerHTML=emptyMsg('No 8\u20130 runs yet.','No 8\u20130 runs in this game.');return;}
   el.innerHTML=all.slice(0,6).map(r=>{
     const tabbr=r.t==='H'?habbr:aabbr;
-    return '<div class="run"><b>'+tabbr+' '+r.pts+'\u20130</b><span class="rc">'+clkOf(r.s)+' \u2192 '+clkOf(r.e)+'</span>'+(r.ongoing?'<span class="ongoing">ongoing</span>':'')+'</div>';
+    return '<div class="run"><b>'+tabbr+' '+r.pts+'\u20130</b><span class="rc">'+esc(clkOf(r.s))+' \u2192 '+esc(clkOf(r.e))+'</span>'+(r.ongoing?'<span class="ongoing">ongoing</span>':'')+'</div>';
   }).join('');
 }
 

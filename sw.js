@@ -82,6 +82,9 @@ self.addEventListener('activate', e=>{
 });
 self.addEventListener('fetch', e=>{
   const url=new URL(e.request.url);
+  // Cross-origin requests (ESPN JSON and the like) go straight to the network;
+  // only this origin's files are cached, so a foreign path can't match CORE.
+  if(url.origin!==self.location.origin) return;
   const path=url.pathname;
   const req=e.request;
   if(isDenied(path)){
@@ -108,7 +111,7 @@ self.addEventListener('fetch', e=>{
       }catch{
         const cached=await caches.match(req); if(cached) return cached;
         const off=await caches.match('/offline.html'); if(off) return off;
-        return caches.match('/index.html')||caches.match('/')||new Response('Offline',{status:503});
+        return (await caches.match('/index.html'))||(await caches.match('/'))||new Response('Offline',{status:503});
       }
     })());
     return;

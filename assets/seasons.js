@@ -2,6 +2,13 @@
 (function (root) {
   'use strict';
 
+  // ?season= is user input and reaches innerHTML; escape it.
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
   var FEATURE_LABELS = {
     PTS: 'Points per 100',
     AST: 'Assists per 100',
@@ -111,7 +118,7 @@
 
       var row = norms.seasons[pick];
       if (!row) {
-        panel.innerHTML = '<div class="empty-state"><h2 class="empty-state__title">' + pick + ' is not in the ledger</h2>' +
+        panel.innerHTML = '<div class="empty-state"><h2 class="empty-state__title">' + esc(pick) + ' is not in the ledger</h2>' +
           '<p class="empty-state__body">season_norms.json has no μ/σ for this year. Charted gaps: ' +
           gaps.join(', ') + '. 2026-27 is in progress — league norms are not in the file yet.</p></div>';
       } else {
@@ -120,7 +127,7 @@
           var f = row.features[k];
           return '<tr><th scope="row">' + (FEATURE_LABELS[k] || k) + '</th><td>' + f.mu.toFixed(2) + '</td><td>' + f.sd.toFixed(2) + '</td></tr>';
         }).join('');
-        panel.innerHTML = '<div class="card"><h2>' + pick + '</h2>' +
+        panel.innerHTML = '<div class="card"><h2>' + esc(pick) + '</h2>' +
           '<p class="sub">' + row.n + ' player-seasons in the norms file. Per 100 possessions, clipped z at 4. Built ' + norms.built + '.</p>' +
           '<table class="ex-table"><thead><tr><th scope="col">Feature</th><th scope="col">League μ</th><th scope="col">League σ</th></tr></thead><tbody>' +
           cells + '</tbody></table></div>';

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>Vector Hoops — An atlas of NBA player-seasons</title>
+<title>Vector Hoops: an atlas of NBA player-seasons</title>
 <meta name="description" content="12,966 NBA player-seasons from 1996–97 to 2025–26, placed by how they played. Pick one and the model returns the three seasons that play most alike."/>
 <link rel="canonical" href="https://hoops.dumbmodel.com/"/>
 <meta name="theme-color" content="#0F1114" media="(prefers-color-scheme: dark)"/>
@@ -15,19 +15,19 @@
 <meta property="og:type" content="website"/>
 <meta property="og:site_name" content="Vector Hoops"/>
 <meta property="og:url" content="https://hoops.dumbmodel.com/"/>
-<meta property="og:title" content="Vector Hoops — Who plays like this?"/>
+<meta property="og:title" content="Vector Hoops: who plays like this?"/>
 <meta property="og:description" content="An atlas of 12,966 NBA player-seasons. Pick one; the model returns the three that play most alike."/>
 <meta property="og:image" content="https://hoops.dumbmodel.com/assets/og-1200x630.png"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta property="og:image:alt" content="Vector Hoops — Who plays like this? 12,966 NBA player-seasons, drawn as lotería cards on cream paper."/>
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="Vector Hoops — Who plays like this?"/>
+<meta name="twitter:title" content="Vector Hoops: who plays like this?"/>
 <meta name="twitter:description" content="An atlas of 12,966 NBA player-seasons. Pick one; the model returns the three that play most alike."/>
 <meta name="twitter:image" content="https://hoops.dumbmodel.com/assets/og-1200x630.png"/>
 <link rel="stylesheet" href="assets/fonts.css?v=8f376b2a"/>
-<link rel="stylesheet" href="/assets/atlas.css?v=c19812f9"/>
-<link rel="stylesheet" href="/assets/shell.css?v=1c3df1f9"/>
+<link rel="stylesheet" href="/assets/atlas.css?v=a4b382f9"/>
+<link rel="stylesheet" href="/assets/shell.css?v=98d6bb3a"/>
 <style>
 /* Home layout only: every colour, card, plate, stat, row, button and state is the kit (atlas.css). */
 .home .main{ padding-top: 0; }
@@ -90,7 +90,7 @@
    Lotería paper strip (UX refresh 2, P7): paper ground, ink frame, hard shadow;
    the live dot and the kicker read lotería red. */
 .tonight{ display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); width: 100%; box-sizing: border-box; max-width: var(--content); margin: 0 auto; padding: 8px clamp(14px, 2.4vw, 22px); border: 2px solid var(--loteria-ink); border-radius: var(--radius-lg); background: var(--loteria-paper); color: var(--loteria-ink); box-shadow: 4px 4px 0 var(--loteria-ink); }
-.tonight__k{ display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-display); font-size: var(--t-2xs); font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--loteria-red); }
+.tonight__k{ display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-display); font-size: var(--t-2xs); font-weight: 700; letter-spacing: 0; color: var(--loteria-red); }
 .tonight__dot{ width: 8px; height: 8px; border-radius: 50%; background: var(--loteria-ink-2); flex: none; }
 .tonight.is-live .tonight__dot{ background: var(--loteria-red); animation: vh-live-pulse 1.4s infinite; }
 .tonight__text{ margin: 0; font-size: var(--t-base); color: var(--loteria-ink-2); min-width: 0; }
@@ -98,7 +98,7 @@
 .tonight__games li{ padding: 4px 10px; border: 1px solid var(--loteria-ink); border-radius: 999px; background: var(--loteria-paper); font-size: var(--t-sm); color: var(--loteria-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tonight__games li b{ color: var(--loteria-ink); font-weight: 650; }
 .tonight__games li.is-live{ border-color: var(--loteria-red); }
-.tonight__links{ display: flex; flex-wrap: wrap; gap: 0 var(--s-3); margin-left: auto; font-family: var(--font-display); font-size: var(--t-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.tonight__links{ display: flex; flex-wrap: wrap; gap: 0 var(--s-3); margin-left: auto; font-family: var(--font-display); font-size: var(--t-xs); font-weight: 700; letter-spacing: 0; }
 .tonight__links a{ display: inline-flex; align-items: center; min-height: 44px; color: var(--loteria-ink); }
 .tonight__links a:hover{ color: var(--accent); }
 
@@ -135,7 +135,7 @@
   min-height: 44px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 999px;
   background: var(--surface); color: var(--fg-2);
   font-family: var(--font-display); font-size: var(--t-xs); font-weight: 600;
-  letter-spacing: .08em; text-transform: uppercase; cursor: pointer;
+  letter-spacing: 0; cursor: pointer;
 }
 .concept-chips button:hover{ color: var(--fg); background: var(--surface-2); }
 .concept-chips button[aria-pressed="true"]{ color: var(--bg); background: var(--fg); border-color: var(--fg); }
@@ -199,7 +199,7 @@
     <span class="tonight__k"><span class="tonight__dot" aria-hidden="true"></span><span id="tonight-k">Tonight</span></span>
     <p class="tonight__text" id="tonight-text">Courtside Live follows every NBA game as it happens, with Pixel Replay a play behind the feed.</p>
     <ul class="tonight__games" id="tonight-games" hidden></ul>
-    <span class="tonight__links"><a href="/live">Courtside Live &rarr;</a><a href="/replay">Pixel Replay &rarr;</a></span>
+    <span class="tonight__links"><a href="/live">Courtside Live</a><a href="/replay">Pixel Replay</a></span>
   </section>
 
   <section id="atlas" class="instrument reveal reveal-3" aria-labelledby="atlas-title">
@@ -293,7 +293,7 @@
       <span class="plate__no">Lab</span>
       <h2 id="lab-title">From the lab</h2>
       <span class="plate__rule"></span>
-      <span class="plate__meta"><a href="/insights">All insights &rarr;</a></span>
+      <span class="plate__meta"><a href="/insights">All insights</a></span>
     </div>
     <ul class="row-list">
       <li><a href="/insights#invisible-stardom"><span class="row-list__main"><span class="row-list__title">The biggest sacrifices nobody saw</span><span class="caption">Jrue Holiday gave up 8.7 points of usage rate and won a ring.</span></span></a></li>
