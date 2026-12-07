@@ -3,7 +3,7 @@
    - CORE shell (styles, nav, icons, offline page): stale-while-revalidate.
    - Large data files (DENY): network only, never cached.
    Bump CACHE_NAME whenever shipped assets change so clients drop the old shell. */
-const CACHE_NAME = 'vector-hoops-live-v46';
+const CACHE_NAME = 'vector-hoops-live-v47';
 const CORE = [
 '/',
 '/index.html',
@@ -14,6 +14,7 @@ const CORE = [
 '/assets/fonts/archivo-var.woff2',
 '/assets/fonts/inter-var.woff2',
 '/play.html',
+'/perfect-season.html',
 '/live.html',
 '/players.html',
 '/methods.html',
@@ -29,6 +30,7 @@ const CORE = [
 '/assets/atlas-map.js',
 '/assets/career-trails.js',
 '/assets/twin-explainer.js',
+'/assets/perfect-season.js',
 '/assets/insights.js',
 '/assets/insights.json',
 '/assets/site_facts.json',

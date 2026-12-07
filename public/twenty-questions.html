@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <title>Twenty Questions — Vector Hoops</title>
-<meta name="description" content="Think of an NBA player. Answer up to 20 yes/no questions and watch the embedding map dim every career it can't be — until one player is left."/>
+<meta name="description" content="Think of an NBA player. Answer up to 12 yes/no questions and watch the embedding map dim every career it can't be — until one player is left. Blitz mode: 60 seconds."/>
 <link rel="canonical" href="https://hoops.dumbmodel.com/twenty-questions"/>
 <meta name="color-scheme" content="light dark"/>
 <meta name="theme-color" content="#0F1114" media="(prefers-color-scheme: dark)"/>
@@ -9,19 +9,19 @@
 <meta property="og:site_name" content="Vector Hoops"/>
 <meta property="og:url" content="https://hoops.dumbmodel.com/twenty-questions"/>
 <meta property="og:title" content="Twenty Questions — Vector Hoops"/>
-<meta property="og:description" content="Think of a player. 20 yes/no questions. The map dims every career it can't be."/>
+<meta property="og:description" content="Think of a player. 12 yes/no questions. The map dims every career it can't be."/>
 <meta property="og:image" content="https://hoops.dumbmodel.com/assets/og-1200x630.png"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="Twenty Questions — Vector Hoops"/>
-<meta name="twitter:description" content="Think of a player. 20 yes/no questions. The map dims every career it can't be."/>
+<meta name="twitter:description" content="Think of a player. 12 yes/no questions. The map dims every career it can't be."/>
 <meta name="twitter:image" content="https://hoops.dumbmodel.com/assets/og-1200x630.png"/>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"/>
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"/>
 <link rel="manifest" href="/manifest.json"/>
 <link rel="stylesheet" href="assets/fonts.css?v=8f376b2a"/>
-<link rel="stylesheet" href="assets/atlas.css?v=c19812f9"/>
-<link rel="stylesheet" href="assets/shell.css?v=1c3df1f9"/>
-<link rel="stylesheet" href="assets/game.css?v=237562bc"/>
+<link rel="stylesheet" href="/assets/atlas.css?v=c19812f9"/>
+<link rel="stylesheet" href="/assets/shell.css?v=1c3df1f9"/>
+<link rel="stylesheet" href="/assets/game.css?v=237562bc"/>
 </head><body class="game game--tq">
 <a class="skip-link" href="#main">Skip to content</a>
 <noscript><p class="game-noscript">Enable JavaScript: Twenty Questions needs it to ask, filter and draw the map.</p></noscript>
@@ -32,13 +32,17 @@
   <header class="title-card">
     <div class="title-card__eyebrow">TWENTY QUESTIONS &middot; THE MAP DIMS AS YOU ANSWER</div>
     <h1 class="title-card__title">Think of a <em>player</em>.</h1>
-    <p class="title-card__lede">Answer up to 20 yes/no questions. Every answer dims the careers it can&rsquo;t be &mdash; live, on the player map &mdash; until one player is left.</p>
+    <p class="title-card__lede">Answer up to 12 yes/no questions. Every answer dims the careers it can&rsquo;t be &mdash; live, on the player map &mdash; until one player is left.</p>
     <div class="game-status">
-      <span class="pill" id="pill-q">Q 0/20</span>
+      <span class="pill" id="pill-q">Q 0/12</span>
       <span class="pill" id="pill-left">2,426 careers</span>
+      <span class="pill" id="pill-timer" hidden>60s</span>
+      <button class="chip-link" id="btn-blitz" type="button">Blitz: 60s</button>
+      <button class="chip-link" id="btn-hint" type="button">Ask the model (1/game)</button>
       <button class="chip-link" id="btn-undo" type="button" disabled>Undo</button>
       <button class="chip-link" id="btn-restart" type="button">Restart</button>
     </div>
+    <p class="caption" id="hint-line" hidden></p>
   </header>
 
   <section class="card" id="q-card" aria-labelledby="q-text" aria-busy="true">
@@ -66,6 +70,7 @@
     <p class="small-mono" id="reveal-kicker">Solved</p>
     <h2 id="reveal-name"></h2>
     <p id="reveal-career"></p>
+    <p id="reveal-why"></p>
     <div class="badge-row" id="reveal-badges"></div>
     <div class="share-bar">
       <button class="btn btn-primary" id="btn-share" type="button">Share result</button>
@@ -92,7 +97,8 @@
       <ul>
         <li>Think of any NBA player with a charted season since 1996 &mdash; 2,426 careers are in the tree.</li>
         <li>Questions come from real career data: position, era, play style, Skills Lens tags, All-Star / All-NBA honours.</li>
-        <li>Every career resolves within 20 questions.</li>
+        <li>Every career resolves within 12 questions — or a tie-break among the few left.</li>
+        <li>Blitz mode gives you 60 seconds for the whole game. Ask the model once per game: it tells you what most of the remaining players have in common.</li>
         <li>The map is the site&rsquo;s 3D player map: one dot per season, placed by how that season was played. Tap a dot to see who it is.</li>
         <li>Keyboard: <kbd>Y</kbd> yes, <kbd>N</kbd> no, <kbd>U</kbd> not sure.</li>
         <li>How the map is made: <a href="/methods#the-map">Methods</a>.</li>
@@ -107,11 +113,9 @@
   <nav class="site-footer__sitemap" aria-label="Sitemap">
     <div class="site-footer__col">
       <span class="site-footer__col-title">Play</span>
+      <a href="/perfect-season">Perfect Season</a>
       <a href="/play">Daily Court</a>
-      <a href="/map-guess">Map Hunt</a>
       <a href="/twenty-questions">Twenty Questions</a>
-      <a href="/play/era-crossed">Era Crossed</a>
-      <a href="/replay">Pixel Replay</a>
     </div>
     <div class="site-footer__col">
       <span class="site-footer__col-title">Explore</span>
@@ -121,6 +125,7 @@
       <a href="/seasons">Seasons</a>
       <a href="/teams">Teams</a>
       <a href="/games">Games</a>
+      <a href="/replay">Pixel Replay</a>
       <a href="/compare">Compare</a>
       <a href="/insights">Insights</a>
       <a href="/twin-network">Twin Networks</a>
@@ -142,8 +147,8 @@
 <script src="assets/error-boundary.js?v=2fa63abe"></script>
 <script src="assets/keyboard-a11y.js?v=56857206"></script>
 <script src="assets/engagement.js?v=dfd25457"></script>
-<script src="assets/site-nav.js?v=9b5c4c31" defer></script>
+<script src="assets/site-nav.js?v=605a8bee" defer></script>
 <script src="assets/toast.js?v=06285043"></script>
 <script src="/assets/embed-3d.js?v=ef5fd894"></script>
-<script src="assets/inline-twenty-questions.js?v=bcca3077"></script>
+<script src="assets/inline-twenty-questions.js?v=4dd35759"></script>
 </body></html>

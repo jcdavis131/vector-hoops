@@ -17,18 +17,19 @@
 
   var EXPLORE = [
     { href: '/', label: 'Atlas', desc: 'The map of 12,966 player-seasons' },
-    { href: '/map-guess', label: 'Map Hunt', desc: 'Find the mystery star on the 3D map' },
+    { href: '/perfect-season', label: 'Perfect Season', desc: 'Draft five real players, sim the 82, chase 82-0' },
     { href: '/live', label: 'Live', desc: 'Live game companion: win probability, atlas twins, shot charts', live: true },
     { href: '/schedule', label: 'Schedule', desc: 'Seven days of games — tonight on Live, last night on Replay' },
     { href: '/players', label: 'Players', desc: 'Directory, skill profiles and leaderboards' },
     { href: '/seasons', label: 'Seasons', desc: 'League shape, year by year, from the ledger' },
     { href: '/teams', label: 'Teams', desc: 'Rosters and the games we have on file' },
-    { href: '/games', label: 'Games', desc: 'Play-by-play, shot charts, in-game board' },
+    { href: '/games', label: 'Games', desc: 'Three games, five shelves: Draft, Discover, Money, Tonight, Daily' },
+    { href: '/replay', label: 'Pixel Replay', desc: 'Relive a game in pixels — a watch experience, not a game' },
     { href: '/compare', label: 'Compare', desc: 'Two player-seasons, skill next to skill' },
     { href: '/insights', label: 'Insights', desc: 'Findings from the model — and from the ledger' },
     { href: '/twin-network', label: 'Twin Networks', desc: 'Every player\u2019s nearest neighbors, mapped as a network' },
     { href: '/playoff-runs', label: 'Playoff Runs', desc: 'The greatest postseason runs, ranked' },
-    { href: '/twenty-questions', label: 'Twenty Questions', desc: 'Think of a player — 20 yes/no questions, the map dims the rest' },
+    { href: '/twenty-questions', label: 'Twenty Questions', desc: 'Think of a player — 12 yes/no questions, the map dims the rest' },
     { href: '/taxonomy', label: 'Taxonomy', desc: 'A taxonomy of play styles' },
     { href: '/methods', label: 'Methods', desc: 'Trust: every number recomputed from source, and the model graded' },
     { href: '/models/mtnn-v5', label: 'Models', desc: 'Model registry and the MTNN v5 champion card' },
@@ -41,11 +42,9 @@
   // EXPLORE straight out of the source, and the stamper refuses a list it cannot
   // read in full.
   var GAMES = [
+    { href: '/perfect-season', label: 'Perfect Season' },
     { href: '/play', label: 'Daily Court' },
-    { href: '/map-guess', label: 'Map Hunt' },
     { href: '/twenty-questions', label: 'Twenty Questions' },
-    { href: '/play/era-crossed', label: 'Era Crossed' },
-    { href: '/replay', label: 'Pixel Replay' }
   ];
 
   // Centre circle of a court, seen from above: the site's mark.
@@ -82,7 +81,7 @@
     if (!nav || nav.getAttribute('data-mounted') === '1') return;
     var active = nav.getAttribute('data-active') || '';
 
-    var mapOn = (active === '/' || active === '/#atlas' || active === '/map-guess');
+    var mapOn = (active === '/' || active === '/#atlas');
     var playOn = active === PLAY.href;
     var exploreItem = EXPLORE.filter(function (l) { return l.href === active; })[0] || null;
     var exploreOn = !!exploreItem;
@@ -226,7 +225,7 @@
   // sound.js loads once per page, only when sound is on; the AudioContext is made inside a gesture (Safari)
   function family() {
     var p = location.pathname.replace(/(\/index)?(\.html)?\/?$/, '');
-    return !p ? 'home' : p === '/live' ? 'live' : p === '/replay' ? 'replay' : /^\/(play|map-guess|twenty-questions)/.test(p) ? 'play' : 'calm';
+    return !p ? 'home' : p === '/live' ? 'live' : p === '/replay' ? 'replay' : /^\/(play|perfect-season|twenty-questions)/.test(p) ? 'play' : 'calm';
   }
   function audioCtx() {
     var A = global.AudioContext || global.webkitAudioContext;

@@ -1,0 +1,184 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Perfect Season — Vector Hoops</title>
+<meta name="description" content="Draft five real players, one per position, from a slot machine of real teams and eras. Chemistry from the model, in plain words. Sim the 82, chase 82-0."/>
+<link rel="canonical" href="https://hoops.dumbmodel.com/perfect-season"/>
+<meta name="color-scheme" content="light dark"/>
+<meta name="theme-color" content="#0F1114" media="(prefers-color-scheme: dark)"/>
+<meta name="theme-color" content="#FCFBF7" media="(prefers-color-scheme: light)"/>
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="Vector Hoops"/>
+<meta property="og:url" content="https://hoops.dumbmodel.com/perfect-season"/>
+<meta property="og:title" content="Perfect Season — Vector Hoops"/>
+<meta property="og:description" content="Draft five real players. Chemistry in plain words. Sim the 82, chase 82-0."/>
+<meta property="og:image" content="https://hoops.dumbmodel.com/assets/og-1200x630.png"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Perfect Season — Vector Hoops"/>
+<meta name="twitter:description" content="Draft five real players. Chemistry in plain words. Sim the 82, chase 82-0."/>
+<meta name="twitter:image" content="https://hoops.dumbmodel.com/assets/og-1200x630.png"/>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"/>
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"/>
+<link rel="manifest" href="/manifest.json"/>
+<link rel="stylesheet" href="assets/fonts.css?v=8f376b2a"/>
+<link rel="stylesheet" href="/assets/atlas.css?v=c19812f9"/>
+<link rel="stylesheet" href="/assets/shell.css?v=1c3df1f9"/>
+<link rel="stylesheet" href="/assets/game.css?v=237562bc"/>
+<style>
+.ps-slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.ps-slot{border:1px solid var(--line);padding:10px 8px;display:flex;flex-direction:column;gap:4px;min-height:64px}
+.ps-slot.is-filled{border-color:var(--fg)}
+.ps-slot__pos{font-family:var(--font-code);font-size:12px;letter-spacing:.08em}
+.ps-slot__name{font-size:14px}
+.ps-pick{display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;cursor:pointer}
+.ps-pick b{font-size:16px}
+.ps-jumbotron{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:420px;overflow:auto}
+.ps-jumbotron li{display:flex;gap:12px;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ps-jumbotron li.is-win{border-left:4px solid var(--ok,#2e7d32)}
+.ps-jumbotron li.is-loss{border-left:4px solid var(--accent,#b3261e)}
+.ps-mode-row{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:640px){.ps-slots{grid-template-columns:repeat(5,1fr);gap:4px}.ps-slot{padding:8px 4px}.ps-slot__name{font-size:12px}}
+</style>
+</head><body class="game game--ps">
+<a class="skip-link" href="#main">Skip to content</a>
+<noscript><p class="game-noscript">Enable JavaScript: Perfect Season needs it to deal the draft and sim the 82.</p></noscript>
+
+<nav class="site-nav" data-active="/perfect-season" aria-label="Vector Hoops site"></nav>
+<div id="main" class="main main--narrow" role="main">
+
+  <header class="title-card">
+    <div class="title-card__eyebrow">PERFECT SEASON &middot; DRAFT FIVE, SIM 82, CHASE 82-0</div>
+    <h1 class="title-card__title">Build a team that <em>fits</em>.</h1>
+    <p class="title-card__lede">Five rounds. A slot machine deals a real team and era each round; you pick one player into each position. The model rates the fit in plain words. Then you sim all 82, game by game.</p>
+    <div class="game-status">
+      <span class="pill" id="ps-board-pill">Daily board</span>
+      <span class="pill" id="ps-date-pill"></span>
+      <div class="ps-mode-row">
+        <button class="chip-link" id="btn-mode-daily" type="button">Daily board</button>
+        <button class="chip-link" id="btn-mode-practice" type="button">Practice</button>
+        <button class="chip-link" id="btn-blind" type="button">Blind Draft: off</button>
+      </div>
+    </div>
+    <div class="seg" role="tablist" aria-label="Game mode">
+      <button class="is-active" id="tab-season" role="tab" type="button">Perfect Season</button>
+      <button id="tab-baller" role="tab" type="button">Build-a-Baller</button>
+    </div>
+  </header>
+
+  <div class="state state--error" id="ps-error" hidden role="alert"></div>
+
+  <div id="ps-season">
+    <div id="ps-draft">
+      <section class="card" aria-label="Your five">
+        <div class="ps-slots" id="ps-slots"></div>
+      </section>
+
+      <section class="card" aria-labelledby="ps-round-label">
+        <p class="small-mono" id="ps-round-label">Round 1 of 5</p>
+        <h2 class="hd" id="ps-deal-meta">Dealing&hellip;</h2>
+        <div class="btn-row">
+          <button class="btn" id="btn-skip-team" type="button">Skip team (1/game)</button>
+          <button class="btn" id="btn-skip-era" type="button">Skip era (1/game)</button>
+        </div>
+        <div id="ps-deal" style="display:grid;gap:8px;margin-top:12px"></div>
+        <p class="caption">Tap a player to draft them into the open slot. One tap, no confirm screen.</p>
+      </section>
+
+      <section class="card" id="ps-chemistry" aria-label="How your five fit">
+        <p class="caption">Chemistry shows after your second pick.</p>
+      </section>
+    </div>
+
+    <div id="ps-sim" hidden>
+      <section class="card" aria-label="The 82">
+        <p class="small-mono" id="ps-sim-sub"></p>
+        <h2 class="hd">Record: <span id="ps-record"></span></h2>
+        <p id="ps-why"></p>
+        <ol class="ps-jumbotron" id="ps-jumbotron"></ol>
+      </section>
+
+      <section class="card result" id="ps-result" hidden aria-labelledby="ps-result-title">
+        <p class="small-mono">Season over</p>
+        <h2 id="ps-result-title">Share your five</h2>
+        <p class="caption">The share card is generated on your device — nothing is uploaded.</p>
+        <div class="share-bar">
+          <button class="btn btn-primary" id="btn-share" type="button">Share result</button>
+          <button class="btn" id="btn-copy" type="button">Copy text</button>
+          <button class="btn" id="btn-again" type="button">Draft again</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="ps-baller" hidden>
+    <div id="ps-baller-draft">
+      <section class="card" aria-label="Your baller">
+        <div class="ps-slots" id="ps-baller-slots"></div>
+      </section>
+      <section class="card" aria-labelledby="ps-baller-label">
+        <p class="small-mono" id="ps-baller-label">Part 1 of 5</p>
+        <h2 class="hd">Take a skill from a real player.</h2>
+        <div id="ps-baller-deal" style="display:grid;gap:8px;margin-top:12px"></div>
+        <p class="caption">Five parts, five real donors. Your baller inherits the grades you pick — nothing invented.</p>
+      </section>
+    </div>
+    <section class="card result" id="ps-baller-result" hidden aria-label="Your built player"></section>
+  </div>
+
+  <details class="disclosure">
+    <summary>How to play</summary>
+    <div class="disclosure__body caption">
+      <ul>
+        <li>Five rounds, one pick each: PG, SG, SF, PF, C. The slot machine deals a real team and season per round, from 12,966 real player-seasons since 1996-97.</li>
+        <li>One team skip and one era skip per game. Blind Draft hides the stats — names only.</li>
+        <li>Chemistry is the model in plain words: era-adjusted style fit plus twin distance from the 64-d embedding. It is a stated heuristic, not a measured fact. No cosines, ever.</li>
+        <li>Skills are plain-words badges from era-adjusted grades (Bucket Getter, Sniper, Paint Presence, and nine more).</li>
+        <li>The sim plays all 82, game by game, on a seeded draw — the daily board shares one seed, so everyone plays the same day.</li>
+        <li>Build-a-Baller builds ONE player from five real donors, then projects the next season as percentiles. A projection, not a model claim.</li>
+        <li>How the model measures style: <a href="/methods#the-model">Methods</a>.</li>
+      </ul>
+    </div>
+  </details>
+
+</div>
+
+<!-- footer:stamped -->
+<footer class="site-footer">
+  <nav class="site-footer__sitemap" aria-label="Sitemap">
+    <div class="site-footer__col">
+      <span class="site-footer__col-title">Play</span>
+      <a href="/perfect-season">Perfect Season</a>
+      <a href="/play">Daily Court</a>
+      <a href="/twenty-questions">Twenty Questions</a>
+    </div>
+    <div class="site-footer__col">
+      <span class="site-footer__col-title">Explore</span>
+      <a href="/live">Live</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/players">Players</a>
+      <a href="/seasons">Seasons</a>
+      <a href="/teams">Teams</a>
+      <a href="/games">Games</a>
+      <a href="/replay">Pixel Replay</a>
+      <a href="/compare">Compare</a>
+      <a href="/insights">Insights</a>
+      <a href="/twin-network">Twin Networks</a>
+      <a href="/playoff-runs">Playoff Runs</a>
+      <a href="/taxonomy">Taxonomy</a>
+      <a href="/guide">Guide</a>
+    </div>
+    <div class="site-footer__col">
+      <span class="site-footer__col-title">How it works</span>
+      <a href="/methods">Methods</a>
+      <a href="/models/mtnn-v5">Models</a>
+      <a href="https://github.com/jcdavis131/vector-hoops" rel="noopener">Source on GitHub</a>
+    </div>
+  </nav>
+  <p class="site-footer__attribution">Scores and stats from stats.nba.com and ESPN · A <a href="https://dumbmodel.com">dumbmodel</a> project</p>
+</footer>
+<!-- /footer:stamped -->
+
+<script src="assets/error-boundary.js?v=2fa63abe"></script>
+<script src="assets/keyboard-a11y.js?v=56857206"></script>
+<script src="assets/toast.js?v=06285043"></script>
+<script src="assets/site-nav.js?v=605a8bee" defer></script>
+<script src="assets/perfect-season.js?v=bc9b5598"></script>
+</body></html>

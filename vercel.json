@@ -177,15 +177,6 @@
           "value": "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
         }
       ],
-      "source": "/play/era-crossed"
-    },
-    {
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
-        }
-      ],
       "source": "/schedule"
     },
     {
@@ -241,15 +232,6 @@
         }
       ],
       "source": "/playoff-runs"
-    },
-    {
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
-        }
-      ],
-      "source": "/map-guess"
     },
     {
       "headers": [
@@ -330,6 +312,15 @@
           "value": "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
         }
       ],
+      "source": "/perfect-season"
+    },
+    {
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
+        }
+      ],
       "source": "/compare"
     }
   ],
@@ -349,10 +340,6 @@
     {
       "destination": "/play.html",
       "source": "/play"
-    },
-    {
-      "destination": "/play/era-crossed.html",
-      "source": "/play/era-crossed"
     },
     {
       "destination": "/schedule.html",
@@ -385,10 +372,6 @@
     {
       "source": "/playoff-runs",
       "destination": "/playoff-runs.html"
-    },
-    {
-      "source": "/map-guess",
-      "destination": "/map-guess.html"
     },
     {
       "source": "/twin-network",
@@ -427,6 +410,10 @@
       "destination": "/games.html"
     },
     {
+      "source": "/perfect-season",
+      "destination": "/perfect-season.html"
+    },
+    {
       "source": "/compare",
       "destination": "/compare.html"
     }
@@ -436,6 +423,16 @@
     {
       "source": "/insights/era-uniqueness",
       "destination": "/insights",
+      "permanent": true
+    },
+    {
+      "source": "/map-guess",
+      "destination": "/games",
+      "permanent": true
+    },
+    {
+      "source": "/play/era-crossed",
+      "destination": "/games",
       "permanent": true
     },
     {

@@ -117,7 +117,7 @@
       playMap.overlay(rings);
     }catch(e){ console.warn('syncMap fail', e); }
   }
-  // tap a dot: an eligible modern player fills the guess box (never auto-submits)
+  // tap a dot: an eligible modern player fills the guess box and submits (1 tap)
   function pickFromMap(id){
     try{
       const inf=playMap&&playMap.info(id); if(!inf) return;
@@ -126,8 +126,9 @@
       const modern=(st&&st.modernPool||[]).find(m=>m&&m.i===id);
       const input=$('#guess-input');
       if(modern && !over && input && !input.disabled){
-        input.value=modern.n; input.focus();
-        setGuessStatus('Picked '+modern.n+' on the map. Press Guess to lock it in.');
+        input.value=modern.n;
+        setGuessStatus('Picked '+modern.n+' on the map.');
+        doGuess();
         return;
       }
       setGuessStatus(inf.name+' '+inf.season+(modern?'':' is not one of this season’s eligible players'));
@@ -608,13 +609,36 @@
         const div=document.createElement('div'); div.className='guess-row'+(isWin?' win':'')+(isNew?' is-new':'');
         // pixel avatar for each guess resembling player
         const avatarId = `guess-av-${idx}-${Date.now()}`;
-        div.innerHTML=`<div class="guess-row__inner"><div id="${avatarId}" class="guess-row__avatar"></div><div class="guess-row__body"><div class="guess-row__head"><b>${idx+1}. ${safeName} ${safeSeason}</b><span class="pill${isWin?' pill-green':''}">${simPct}% • ${rankLabel}</span></div><div class="guess-row__meta">${warm} • ${archName}</div><div class="bar"><i style="width:${targetW}%"></i></div></div></div>`;
+        div.innerHTML=`<div class="guess-row__inner"><div id="${avatarId}" class="guess-row__avatar"></div><div class="guess-row__body"><div class="guess-row__head"><b>${idx+1}. ${safeName} ${safeSeason}</b><span class="pill${isWin?' pill-green':''}">${simPct}% • ${rankLabel}</span></div><div class="guess-row__meta">${warm} • ${archName}</div><div class="bar"><i style="width:${targetW}%"></i></div><div class="guess-why" data-why-idx="${g.idx}" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div></div></div>`;
         cont.appendChild(div);
         // mount avatar after append
         try{
           const avEl=document.getElementById(avatarId);
           if(avEl && window.VHPixel){
             VHPixel.mountAvatar(avEl, g.name, g.c, 36);
+          }
+        }catch(e){}
+        // WHY chips after every guess (Pillar 3): the explainer pool holds
+        // every legal Daily Court pair (all 645 asg=1 targets + all 491
+        // modern rows, verified 2026-11-15), so this resolves per guess.
+        try{
+          const whyEl=div.querySelector('.guess-why');
+          if(whyEl && window.VHTwinExplainer && VHTwinExplainer.explainRow){
+            const st2=VHPastModern.state();
+            const tIdx=st2 && st2.target ? st2.target.i : null;
+            if(tIdx!=null && typeof g.idx==='number'){
+              const key=tIdx+':'+g.idx;
+              if(!VHTwinExplainer._whyCache) VHTwinExplainer._whyCache={};
+              const paint=function(rec){
+                if(!rec || !whyEl.isConnected) return;
+                whyEl.innerHTML='<span class="twin-why__label">Why they\u2019re twins</span><span class="twin-why__chips">'+
+                  rec.shared.map(function(c){ return '<span class="pill">'+esc(c)+'</span>'; }).join('')+
+                  '</span><span class="twin-why__differ">Biggest difference: <b>'+esc(rec.differ)+'</b></span>';
+              };
+              const cached=VHTwinExplainer._whyCache[key];
+              if(cached) paint(cached);
+              else VHTwinExplainer.explainRow(tIdx, g.idx).then(function(rec){ if(rec){ VHTwinExplainer._whyCache[key]=rec; paint(rec); } }).catch(function(){});
+            }
           }
         }catch(e){}
       }catch(e){ console.warn('renderGuesses item fail', e, g); }

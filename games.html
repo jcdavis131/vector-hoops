@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <title>Games — Vector Hoops</title>
-<meta name="description" content="Play-by-play games on disk: shot charts from real court x/y, a scoring timeline, and an in-game board derived from those events. No invented win probability."/>
+<meta name="description" content="The games are the site now. Five shelves: Draft, Discover, Money, Tonight, Daily. Perfect Season (draft five, sim 82, chase 82-0), Daily Court, Twenty Questions — plus Pixel Replay as a watch experience."/>
 <link rel="canonical" href="https://hoops.dumbmodel.com/games"/>
 <meta name="color-scheme" content="light dark"/>
 <meta name="theme-color" content="#FCFBF7" media="(prefers-color-scheme: light)"/>
@@ -13,13 +13,13 @@
 <meta property="og:site_name" content="Vector Hoops"/>
 <meta property="og:url" content="https://hoops.dumbmodel.com/games"/>
 <meta property="og:title" content="Games — Vector Hoops"/>
-<meta property="og:description" content="Shot charts from NBA play-by-play coordinates. Five games on file."/>
+<meta property="og:description" content="Three games: Perfect Season, Daily Court, Twenty Questions. Plus Pixel Replay as a watch experience."/>
 <meta property="og:image" content="https://hoops.dumbmodel.com/assets/og-1200x630.png"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="Games — Vector Hoops"/>
-<meta name="twitter:description" content="Shot charts from NBA play-by-play coordinates. Five games on file."/>
+<meta name="twitter:description" content="Three games: Perfect Season, Daily Court, Twenty Questions. Plus Pixel Replay as a watch experience."/>
 <meta name="twitter:image" content="https://hoops.dumbmodel.com/assets/og-1200x630.png"/>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"/>
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"/>
@@ -52,23 +52,64 @@ a{color:inherit}
 <nav class="site-nav" data-active="/games" aria-label="Vector Hoops site"><noscript class="site-nav__noscript"><a href="/">Atlas</a><a href="/play">Play</a><a href="/seasons">Seasons</a><a href="/teams">Teams</a><a href="/games">Games</a><a href="/replay">Replay</a><a href="/live">Live</a><a href="/methods">Methods</a></noscript></nav>
 <main id="main" class="ex-main">
 <header class="title-card">
-<p class="title-card__eyebrow">Explore</p>
+<p class="title-card__eyebrow">Play</p>
 <h1 class="title-card__title">Games</h1>
-<p class="title-card__lede">Shot spots are court feet from the NBA play-by-play in the replay files. The in-game board is counted from those events. There is no win-probability series in the files.</p>
+<p class="title-card__lede">The games are the site now. Five shelves: Draft, Discover, Money, Tonight, Daily. Every game is real data only — no invented players, stats, or chemistry. Cards marked Soon are not playable yet; they are named here so you can see the shelves, not to fake a game.</p>
 </header>
+<h2 class="hd">Draft</h2>
+<div class="ex-grid" id="hub-draft">
+<a class="card ex-game" href="/perfect-season">
+<span class="label">Flagship · Daily board + practice</span>
+<span><b>Perfect Season</b></span>
+<span>Draft five real players, one per position. Chemistry in plain words. Sim the 82, chase 82-0. Or build one baller from five real donors.</span>
+</a>
+</div>
+<h2 class="hd">Discover</h2>
+<div class="ex-grid" id="hub-discover">
+<div class="card ex-game"><span class="pill">Soon</span><span><b>Latent Blender</b></span><span>Halfway between two players — the model finds the real player closest to the middle.</span></div>
+<div class="card ex-game"><span class="pill">Soon</span><span><b>Describe-a-Baller</b></span><span>Describe a player in plain words; the shared space finds him.</span></div>
+<div class="card ex-game"><span class="pill">Soon</span><span><b>Twin or Not</b></span><span>Two players — twins or not? Learned similarity that surprises.</span></div>
+</div>
+<h2 class="hd">Money</h2>
+<div class="ex-grid" id="hub-money">
+<div class="card ex-game"><span class="pill">Soon</span><span><b>Salary Cap GM</b></span><span>Build a winner under a real cap, every player at his real salary.</span></div>
+<div class="card ex-game"><span class="pill">Soon</span><span><b>What Is He Worth?</b></span><span>Skills and forecast shown, no name, no salary. Guess the contract.</span></div>
+<div class="card ex-game"><span class="pill">Soon</span><span><b>Skill Market</b></span><span>Skill prices move as the league changes. Buy low, sell high on skills.</span></div>
+</div>
+<h2 class="hd">Tonight</h2>
+<div class="ex-grid" id="hub-tonight">
+<div class="card ex-game"><span class="pill">Soon</span><span><b>Prophet</b></span><span>Nightly props — call over/under with fake coins.</span></div>
+<div class="card ex-game"><span class="pill">Soon</span><span><b>Streak Survivor</b></span><span>Pick one winner a night. Survive the season.</span></div>
+<div class="card ex-game"><span class="pill">Soon</span><span><b>Tonight&rsquo;s Five</b></span><span>Pick 5 players for tonight&rsquo;s games. Scored by actuals.</span></div>
+</div>
+<p class="sub">Live Quarter Call stays out until Courtside Stage B is entered (viewer count, ESPN terms, cost-budgets row).</p>
+<h2 class="hd">Daily</h2>
+<div class="ex-grid" id="hub-daily">
+<a class="card ex-game" href="/play">
+<span class="label">Daily · 5 puzzles</span>
+<span><b>Daily Court</b></span>
+<span>Five past All-Stars a day, the same five for everyone. Find each one&rsquo;s closest modern twin in six guesses — with the why after every guess.</span>
+</a>
+<a class="card ex-game" href="/twenty-questions">
+<span class="label">12 questions · Blitz 60 seconds</span>
+<span><b>Twenty Questions</b></span>
+<span>Think of a player. Twelve yes/no questions and the map dims every career it can&rsquo;t be — until one is left.</span>
+</a>
+</div>
+<h2 class="hd">Pixel Replay — a watch experience</h2>
+<p class="sub">Relive a game in pixels. Shot spots are court feet from the NBA play-by-play in the replay files. The in-game board is counted from those events. There is no win-probability series in the files.</p>
 <div id="game-panel"></div>
 <div class="ex-grid" id="game-list"></div>
+<p class="sub"><a href="/replay">Open Pixel Replay</a> for the animation of these files.</p>
 </main>
 <!-- footer:stamped -->
 <footer class="site-footer">
   <nav class="site-footer__sitemap" aria-label="Sitemap">
     <div class="site-footer__col">
       <span class="site-footer__col-title">Play</span>
+      <a href="/perfect-season">Perfect Season</a>
       <a href="/play">Daily Court</a>
-      <a href="/map-guess">Map Hunt</a>
       <a href="/twenty-questions">Twenty Questions</a>
-      <a href="/play/era-crossed">Era Crossed</a>
-      <a href="/replay">Pixel Replay</a>
     </div>
     <div class="site-footer__col">
       <span class="site-footer__col-title">Explore</span>
@@ -78,6 +119,7 @@ a{color:inherit}
       <a href="/seasons">Seasons</a>
       <a href="/teams">Teams</a>
       <a href="/games">Games</a>
+      <a href="/replay">Pixel Replay</a>
       <a href="/compare">Compare</a>
       <a href="/insights">Insights</a>
       <a href="/twin-network">Twin Networks</a>
@@ -97,7 +139,7 @@ a{color:inherit}
 <!-- /footer:stamped -->
 <script src="assets/error-boundary.js?v=2fa63abe"></script>
 <script src="assets/keyboard-a11y.js?v=56857206"></script>
-<script src="assets/site-nav.js?v=9b5c4c31" defer></script>
+<script src="assets/site-nav.js?v=605a8bee" defer></script>
 <script src="assets/games.js?v=71262e49" defer></script>
 </body>
 </html>

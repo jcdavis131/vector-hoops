@@ -103,7 +103,7 @@
   </div>
 
   <div class="card vh-truth" id="guess-card">
-    <div class="ready-banner" id="ready-banner"><div class="ready-banner__body"><h3>▶ Ready? First guess begins game</h3><p>Type a 2025–26 player below. You get 6 tries, with warmer or colder after each.</p></div><button class="btn btn-primary" id="btn-focus-guess" type="button">Start typing →</button></div>
+    <div class="ready-banner" id="ready-banner"><div class="ready-banner__body"><h3>▶ Ready? First guess begins game</h3><p>Type a 2025–26 player below. You get 6 tries, with warmer or colder — and the why — after each guess.</p></div><button class="btn btn-primary" id="btn-focus-guess" type="button">Start typing →</button></div>
     <div class="answer">
       <div class="answer__head"><label class="small-mono" for="guess-input">Guess modern — turn <span id="turn-count">1</span>/6 • <span id="slot-label-wrap">slot <span id="slot-label">1</span>/5</span></label><span class="pill" id="warm-label" hidden role="status" aria-live="polite"></span></div>
       <div class="suggest"><input id="guess-input" class="input" placeholder="Type modern — e.g., Wembanyama, SGA, Ant" autocomplete="off" spellcheck="false" disabled/><ul id="guess-suggest" hidden data-hide="attr"></ul></div>
@@ -119,7 +119,7 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="onboard-title"><div class="sheet__handle"></div>
     <div class="sheet__head"><h2 class="sheet__title" id="onboard-title">How to play</h2><button class="sheet__close" id="btn-onboard-close" type="button" aria-label="Close">✕</button></div>
     <div class="onboard-steps">
-      <div class="onboard-step"><span class="onboard-step__num">1</span><div><b>Find the modern twin</b><p>Each slot shows a past All-Star. Type a 2025–26 player: you get 6 tries to name the closest modern twin, with warmer or colder after each guess.</p></div></div>
+      <div class="onboard-step"><span class="onboard-step__num">1</span><div><b>Find the modern twin</b><p>Each slot shows a past All-Star. Type a 2025–26 player — or tap a dot on the map: one tap is one guess. You get 6 tries to name the closest modern twin, with warmer or colder and the why, in plain words, after every guess.</p></div></div>
       <div class="onboard-step"><span class="onboard-step__num">2</span><div><b>Watch the map</b><p>Every guess lands on the map as a ring around its dot. The marked point is the mystery player; tap a 2025–26 dot to fill in that name.</p></div></div>
       <div class="onboard-step"><span class="onboard-step__num">3</span><div><b>Streaks</b><p>Solve 1 a day to keep your streak. 3 earns Sharpshooter, all 5 is a perfect court. Refresh won’t change the five, and progress saves per slot.</p></div></div>
     </div>
@@ -131,11 +131,11 @@
 <script src="assets/error-boundary.js?v=2fa63abe"></script>
 <script src="assets/keyboard-a11y.js?v=56857206"></script>
 <script src="assets/toast.js?v=06285043"></script>
-<script src="assets/site-nav.js?v=9b5c4c31" defer></script>
-<script src="assets/pwa-install.js?v=b954d9d1" defer></script><script src="assets/audio.js?v=52cfa0d8" defer></script><script src="assets/pixel-avatar.js?v=6216d2ba" defer></script><script src="assets/team-logo.js?v=864a7981" defer></script><script src="assets/viral-share.js?v=b0005cae" defer></script><script src="assets/daily-ledger.js?v=4d0840fa" defer></script><script src="assets/past-modern-game.js?v=96ac2ed8" defer></script><script src="assets/served-constants.js?v=8ba12340" defer></script><script src="/assets/twin-bands.js?v=0a191313" defer></script><script src="/assets/twin-explainer.js?v=959b4c2a" defer></script>
+<script src="assets/site-nav.js?v=605a8bee" defer></script>
+<script src="assets/pwa-install.js?v=b954d9d1" defer></script><script src="assets/audio.js?v=52cfa0d8" defer></script><script src="assets/pixel-avatar.js?v=6216d2ba" defer></script><script src="assets/team-logo.js?v=864a7981" defer></script><script src="assets/viral-share.js?v=b0005cae" defer></script><script src="assets/daily-ledger.js?v=4d0840fa" defer></script><script src="assets/past-modern-game.js?v=96ac2ed8" defer></script><script src="assets/served-constants.js?v=8ba12340" defer></script><script src="/assets/twin-bands.js?v=0a191313" defer></script><script src="/assets/twin-explainer.js?v=4e7d4125" defer></script>
 <script src="/assets/embed-3d.js?v=ef5fd894" defer></script>
 <script src="assets/game-mechanics.js?v=f29d5fc5" defer></script>
-<script src="assets/play-engine.js?v=ac9335a6"></script>
+<script src="assets/play-engine.js?v=798b2bed"></script>
 <script src="assets/engagement.js?v=dfd25457" defer></script>
 <script src="assets/inline-play.js?v=81a5dee8"></script>
 <!-- footer:stamped -->
@@ -143,11 +143,9 @@
   <nav class="site-footer__sitemap" aria-label="Sitemap">
     <div class="site-footer__col">
       <span class="site-footer__col-title">Play</span>
+      <a href="/perfect-season">Perfect Season</a>
       <a href="/play">Daily Court</a>
-      <a href="/map-guess">Map Hunt</a>
       <a href="/twenty-questions">Twenty Questions</a>
-      <a href="/play/era-crossed">Era Crossed</a>
-      <a href="/replay">Pixel Replay</a>
     </div>
     <div class="site-footer__col">
       <span class="site-footer__col-title">Explore</span>
@@ -157,6 +155,7 @@
       <a href="/seasons">Seasons</a>
       <a href="/teams">Teams</a>
       <a href="/games">Games</a>
+      <a href="/replay">Pixel Replay</a>
       <a href="/compare">Compare</a>
       <a href="/insights">Insights</a>
       <a href="/twin-network">Twin Networks</a>

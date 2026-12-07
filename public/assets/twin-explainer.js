@@ -251,7 +251,27 @@
     }
   }
 
-  window.VHTwinExplainer = { onReveal: onReveal };
+  // Per-guess WHY (Daily Court rework): the same explainPair as the reveal,
+  // for any target/guess row pair. Resolves null when the pair is outside
+  // the explainer pool. Verified 2026-11-15: the pool holds all 645 legal
+  // Daily Court targets (asg=1, season<2024) and all 491 modern rows, so
+  // Daily Court guesses always resolve.
+  function explainRow(aIdx, bIdx) {
+    return Promise.all([loadExplain(), loadVectors(), loadBands()]).then(function (res) {
+      var data = res[0], pool = res[1];
+      if (!data || !pool) return null;
+      var va = pool[aIdx], vb = pool[bIdx];
+      if (!va || !vb) return null;
+      var meta = data._meta || {};
+      var labels = meta.labels || {};
+      var codes = Object.keys(labels);
+      if (!codes.length) return null;
+      var live = explainPair(va, vb, codes, labels);
+      return { shared: live.shared, kinds: live.kinds, differ: live.differ, absenceOnly: live.absenceOnly };
+    });
+  }
+
+  window.VHTwinExplainer = { onReveal: onReveal, explainRow: explainRow };
 
   // node QA hook (browser-ignored)
   if (typeof module !== 'undefined' && module.exports) {

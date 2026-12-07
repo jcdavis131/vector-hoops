@@ -9,7 +9,8 @@
 'use strict';
 var POSITIONS=['PG','SG','SF','PF','C'];
 var CLUSTERS=['Offensive glass + rim protection','Offensive glass, low shot volume','Three-point volume, quiet elsewhere','Defensive glass + rim pressure','Shot volume + three-point volume','Three-point accuracy + volume','Playmaking + steals','Scoring volume + shot volume'];
-var MAXQ=20;
+var MAXQ=12;
+var blitzArmed=false, blitz=false, blitzLeft=60, blitzTimer=null, hintUsed=false;
 
 var $=function(id){return document.getElementById(id);};
 
@@ -113,6 +114,7 @@ function renderLog(){
 }
 function answer(dir){ // dir: 'y' | 'n' | 'u'
   if(answers.length>=MAXQ)return;
+  if(blitzArmed&&!blitz)startBlitz();
   history.push(snapshot());
   var nd=T.tree[node], go=dir;
   if(dir==='u'){
@@ -135,9 +137,52 @@ function step(){
   refreshAlive();
   var nd=T.tree[node];
   if(nd.p!==undefined){reveal(nd.p);return;}
+  if(answers.length>=MAXQ&&aliveCount>1){startCapTie();return;}
   syncMap();
   if(nd.tie!==undefined){startTie(nd.tie);return;}
   setQuestionUI();
+}
+/* 12-question cap: 289 of 2,426 careers need 13-15 tree questions, so the
+ * cap enters a tie-break over every remaining candidate (at most 8: the
+ * deepest leaf is 15, 15-12 = 3 splits). The player says yes when their
+ * player appears; no to all the others reveals the last one. */
+function startCapTie(){
+  var c=candidates();
+  if(!c.length){reset();return;}
+  startTie(c);
+}
+/* "Ask the model", once per game: the plurality position + decade of the
+ * remaining pool. One fact, no name, no giveaway. */
+function askHint(){
+  if(hintUsed||!T||revealed)return;
+  hintUsed=true;$('btn-hint').disabled=true;
+  var c=candidates(), posCount=[0,0,0,0,0], decCount={}, i, p;
+  for(i=0;i<c.length;i++){ p=T.players[c[i]]; if(p[3]!=null)posCount[p[3]]++; var d=Math.floor(p[1]/10)*10; decCount[d]=(decCount[d]||0)+1; }
+  var bi=0; for(i=1;i<5;i++)if(posCount[i]>posCount[bi])bi=i;
+  var bd=null, bn=0; Object.keys(decCount).forEach(function(d){ if(decCount[d]>bn){bn=decCount[d];bd=d;} });
+  var el=$('hint-line');
+  el.textContent='The model says: most players left are '+POSITIONS[bi]+'s'+(bd?' from the '+bd+'s':'')+' ('+c.length+' left).';
+  el.hidden=false;
+}
+/* Blitz: 60 seconds for the whole game. The clock starts on the first
+ * answer (or at once, if Blitz is tapped mid-game). At zero the game
+ * ends: one career left reveals it, more than one enters the tie-break. */
+function startBlitz(){
+  if(blitz||!T||revealed)return;
+  blitz=true;blitzLeft=60;
+  $('pill-timer').hidden=false;$('pill-timer').textContent='60s';$('btn-blitz').disabled=true;
+  blitzTimer=setInterval(function(){
+    blitzLeft--;$('pill-timer').textContent=blitzLeft+'s';
+    if(blitzLeft<=0){stopBlitz();endBlitz();}
+  },1000);
+}
+function stopBlitz(){ if(blitzTimer){clearInterval(blitzTimer);blitzTimer=null;} }
+function endBlitz(){
+  if(revealed)return;
+  refreshAlive();
+  if(aliveCount===1){reveal(candidates()[0]);return;}
+  if(aliveCount>1){startCapTie();return;}
+  reset();
 }
 function startTie(order){
   tieOrder=order.filter(function(i){return !tieElim.has(i);});
@@ -178,10 +223,14 @@ function reveal(pi){
   $('pill-q').textContent='Q '+answers.length+'/'+MAXQ;
   $('btn-undo').disabled=history.length===0;
   refreshAlive();syncMap();
+  var why=$('reveal-why');
+  if(why){ why.textContent='Why this one: '+careerLine(p)+'. Your '+answers.length+' answers left '+aliveCount+' career'+(aliveCount===1?'':'s')+' standing — this is the one they point to.'; }
   $('btn-again').focus();
 }
 function reset(){
   node=0;prefix='';answers=[];history=[];tieElim=new Set();tieOrder=null;tiePos=0;revealed=false;
+  stopBlitz();blitz=false;blitzArmed=false;hintUsed=false;
+  $('pill-timer').hidden=true;$('btn-blitz').disabled=false;$('btn-hint').disabled=false;$('hint-line').hidden=true;
   step();
 }
 
@@ -189,7 +238,7 @@ function reset(){
 function shareText(){
   var p=T.players[lastPi];
   var log=answers.map(function(a){return a[1]==='y'?'Y':(a[1]==='n'?'N':'?');}).join('');
-  return '🎯 Twenty Questions — Vector Hoops\nSolved in '+answers.length+' questions: '+p[8]+'\n'+log+'\nPlay: https://hoops.dumbmodel.com/twenty-questions';
+  return '🎯 Twenty Questions — Vector Hoops\nSolved in '+answers.length+' questions'+(blitz?' (blitz)':'')+': '+p[8]+'\n'+log+'\nPlay: https://hoops.dumbmodel.com/twenty-questions';
 }
 /* The card is drawn in the page's own tokens, so it follows the visitor's theme. */
 function shareCard(){
@@ -204,7 +253,7 @@ function shareCard(){
   x.fillStyle=bg;x.font='700 30px '+mono;
   x.fillText('VECTOR HOOPS · TWENTY QUESTIONS',36,48);
   x.font='700 22px '+mono;x.globalAlpha=.75;
-  x.fillText(fmt(T.players.length)+' careers · up to 20 questions · every answer dims the map',36,84);
+  x.fillText(fmt(T.players.length)+' careers · up to 12 questions · every answer dims the map',36,84);
   x.globalAlpha=1;
   var p=T.players[lastPi];
   x.fillStyle=accent;x.font='800 44px '+disp;
@@ -252,6 +301,12 @@ $('btn-copy').addEventListener('click',function(){
 $('btn-yes').addEventListener('click',function(){answer('y');});
 $('btn-no').addEventListener('click',function(){answer('n');});
 $('btn-unsure').addEventListener('click',function(){answer('u');});
+$('btn-blitz').addEventListener('click',function(){
+  if(blitz||revealed)return;
+  if(answers.length){startBlitz();}
+  else{blitzArmed=true;$('btn-blitz').disabled=true;$('pill-timer').hidden=false;}
+});
+$('btn-hint').addEventListener('click',function(){askHint();});
 $('btn-tie-yes').addEventListener('click',function(){tieAnswer(true);});
 $('btn-tie-no').addEventListener('click',function(){tieAnswer(false);});
 $('btn-undo').addEventListener('click',function(){

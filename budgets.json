@@ -1,5 +1,9 @@
 {
-  "version": 1,
+  "interaction": {
+    "assets_worst_page_bytes": 1971200,
+    "js_total_bytes": 1211392,
+    "js_worst_page_bytes": 384000
+  },
   "measured_commit": "7c3acec6200b6324348de246985388f6f0e24212",
   "method": "Per page: page HTML bytes + CSS/JS/JSON bytes referenced by markup (script src, link href), asset literals inside inline scripts, and JSON fetched by the page's JS bundles (one level, string literals). Budgets are 1.5x measured, rounded up to 1 KiB, with a 32 KiB floor. Interaction budgets are 1.25x measured, rounded up to 1 KiB. SOTA upgrade 2026-11-11 (cursor/sota-platform-upgrade-1bd3): atlas.css theme overrides + empty/insight kit; shell jump/theme chrome; site-nav destinations + T15; new seasons/teams/games/compare pages. Full 1.5x (pages) / 1.25x (interaction) re-measure.",
   "pages": {
@@ -48,9 +52,6 @@
     "live.html": {
       "budget_bytes": 788480
     },
-    "map-guess.html": {
-      "budget_bytes": 354304
-    },
     "methods.html": {
       "budget_bytes": 259072
     },
@@ -60,11 +61,11 @@
     "offline.html": {
       "budget_bytes": 184320
     },
+    "perfect-season.html": {
+      "budget_bytes": 7896064
+    },
     "play.html": {
       "budget_bytes": 1509376
-    },
-    "play/era-crossed.html": {
-      "budget_bytes": 269312
     },
     "players.html": {
       "budget_bytes": 1449984
@@ -100,9 +101,5 @@
       "budget_bytes": 225280
     }
   },
-  "interaction": {
-    "js_total_bytes": 1211392,
-    "js_worst_page_bytes": 384000,
-    "assets_worst_page_bytes": 1971200
-  }
+  "version": 1
 }
