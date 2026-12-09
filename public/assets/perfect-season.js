@@ -98,6 +98,11 @@
   function loadJSON(url) {
     return fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ' HTTP ' + r.status); return r.json(); });
   }
+  function setEmbeddingStatus(text) {
+    if (typeof document === 'undefined') return;
+    var el = document.getElementById('ps-embedding-pill');
+    if (el) el.textContent = text;
+  }
   // The one swap point for Lane A: a future embedding plugs in here.
   function loadEmbedding() {
     if (S.embedding || S.embeddingFailed) return Promise.resolve(S.embedding);
@@ -107,8 +112,14 @@
     }).then(function (buf) {
       if (buf.byteLength < EMBEDDING_ROWS * EMBEDDING_DIM * 4) throw new Error('embedding short');
       S.embedding = new Float32Array(buf, 0, EMBEDDING_ROWS * EMBEDDING_DIM);
+      setEmbeddingStatus('Twin distance: on');
       return S.embedding;
-    }).catch(function () { S.embeddingFailed = true; return null; });
+    }).catch(function (e) {
+      S.embeddingFailed = true;
+      console.error('Perfect Season: twin-distance embedding failed to load; chemistry is degraded to playing-style only.', e);
+      setEmbeddingStatus('Twin distance unavailable \u2014 style-only chemistry');
+      return null;
+    });
   }
   function embeddingRow(idx) {
     if (!S.embedding) return null;
@@ -537,6 +548,7 @@
     S.daily = params.get('mode') !== 'practice';
     S.mode = params.get('tab') === 'baller' ? 'baller' : 'season';
     S.seed = S.daily ? hashSeed(dayKey()) : (Date.now() ^ Math.floor(Math.random() * 1e9));
+    var datePill = $('ps-date-pill'); if (datePill) datePill.textContent = dayKey();
     S.rng = mulberry32(S.seed);
     Promise.all([
       loadJSON('assets/vectors.json?v=5e7141ff'),
