@@ -93,6 +93,9 @@
     "teams.html": {
       "budget_bytes": 305152
     },
+    "tech-tree.html": {
+      "budget_bytes": 470016
+    },
     "twenty-questions.html": {
       "budget_bytes": 369664
     },
