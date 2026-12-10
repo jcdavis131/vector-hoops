@@ -60,6 +60,9 @@
     "offline.html": {
       "budget_bytes": 184320
     },
+    "ownership.html": {
+      "budget_bytes": 252928
+    },
     "play.html": {
       "budget_bytes": 1509376
     },
