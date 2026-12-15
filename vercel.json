@@ -429,6 +429,18 @@
     {
       "source": "/compare",
       "destination": "/compare.html"
+    },
+    {
+      "source": "/draft-night",
+      "destination": "/draft-night.html"
+    },
+    {
+      "source": "/eigen-clash",
+      "destination": "/eigen-clash.html"
+    },
+    {
+      "source": "/forecast-lab",
+      "destination": "/forecast-lab.html"
     }
   ],
   "trailingSlash": false,
