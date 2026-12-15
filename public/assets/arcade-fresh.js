@@ -7,7 +7,12 @@
   var A = window.VHArcade;
   if (!A) return;
   var STANDINGS = 'https://site.api.espn.com/apis/v2/sports/basketball/nba/standings';
-  var LEADERS = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/leaders';
+  // The site/v2 leaders endpoint 404s; byathlete sorted desc gives the
+  // leader as athletes[0]. One fetch per stat, each optional.
+  var BYATHLETE = 'https://site.api.espn.com/apis/common/v3/sports/basketball/nba/' +
+    'statistics/byathlete?limit=1&page=1&seasontype=2&sort=';
+  var LEADERS = [['offensive.avgPoints', 'PPG'], ['general.avgRebounds', 'RPG'],
+    ['offensive.avgAssists', 'APG']];
 
   function get(url) {
     var ctl = null;
@@ -39,9 +44,17 @@
 
   function boot() {
     if (!document.getElementById('fresh-strip') || !window.fetch) return;
-    Promise.allSettled([get(STANDINGS), get(LEADERS)]).then(function (res) {
+    var reqs = [get(STANDINGS)].concat(LEADERS.map(function (l) {
+      return get(BYATHLETE + l[0] + ':desc');
+    }));
+    Promise.allSettled(reqs).then(function (res) {
       var standings = res[0].status === 'fulfilled' ? A.parseStandings(res[0].value) : [];
-      var leaders = res[1].status === 'fulfilled' ? A.parseLeaders(res[1].value) : [];
+      var leaders = [];
+      LEADERS.forEach(function (l, i) {
+        if (res[i + 1].status !== 'fulfilled') return;
+        var p = l[0].split('.');
+        leaders = leaders.concat(A.parseLeaders(res[i + 1].value, p[0], p[1], l[1]));
+      });
       render(standings, leaders);
     }).catch(function () { /* fallback copy stands */ });
   }

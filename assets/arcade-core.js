@@ -152,21 +152,22 @@
     return out.sort(function (a, b) { return b.pct - a.pct || b.wins - a.wins; });
   }
 
-  function parseLeaders(d) {
-    var out = [];
-    var cats = (d && (Array.isArray(d.categories) ? d.categories
-      : Array.isArray(d.leaders) ? d.leaders : [])) || [];
-    cats.forEach(function (c) {
-      var leaders = c.leaders || [];
-      if (!leaders.length) return;
-      var top = leaders[0];
-      var athlete = top.athlete || top.player || {};
-      var name = athlete.displayName || athlete.fullName || top.displayName;
-      var value = top.displayValue != null ? top.displayValue : top.value;
-      if (!name || value == null) return;
-      out.push({ category: c.displayName || c.name || '', name: name, value: String(value) });
-    });
-    return out;
+  /* One byathlete payload, sorted desc by cat.stat, so athletes[0] leads.
+   * The value sits at categories[i].totals[j]; i and j resolve by the
+   * schema's category/stat names, never hardcoded indexes. */
+  function parseLeaders(d, cat, stat, label) {
+    var a = d && d.athletes && d.athletes[0];
+    var name = a && a.athlete && a.athlete.displayName;
+    if (!name) return [];
+    var cats = d.categories || [];
+    for (var i = 0; i < cats.length; i++) {
+      if (cats[i].name !== cat) continue;
+      var j = (cats[i].names || []).indexOf(stat);
+      var totals = a.categories && a.categories[i] && a.categories[i].totals;
+      if (j < 0 || !totals || totals[j] == null) return [];
+      return [{ category: label || stat, name: name, value: String(totals[j]) }];
+    }
+    return [];
   }
 
   function esc(s) {

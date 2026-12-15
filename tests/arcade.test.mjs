@@ -82,14 +82,23 @@ test('parseStandings: reads ESPN shape, sorts by win pct, drops junk', () => {
   assert.deepEqual(core.parseStandings({ children: 'nope' }), []);
 });
 
-test('parseLeaders: reads categories, unknown shapes parse empty', () => {
-  const payload = { categories: [
-    { displayName: 'Points Per Game', leaders: [
-      { athlete: { displayName: 'A Player' }, displayValue: '35.9' }] },
-    { displayName: 'Empty', leaders: [] },
-  ] };
-  assert.deepEqual(core.parseLeaders(payload),
-    [{ category: 'Points Per Game', name: 'A Player', value: '35.9' }]);
-  assert.deepEqual(core.parseLeaders({}), []);
-  assert.deepEqual(core.parseLeaders(null), []);
+test('parseLeaders: reads byathlete shape, indexes resolved by name', () => {
+  // ESPN common/v3 statistics/byathlete sorted desc: athletes[0] leads,
+  // value at categories[i].totals[j] joined by categories[].names.
+  const payload = {
+    categories: [
+      { name: 'general', names: ['gamesPlayed', 'avgRebounds'] },
+      { name: 'offensive', names: ['avgAssists', 'avgPoints'] },
+    ],
+    athletes: [{ athlete: { displayName: 'A Player' }, categories: [
+      { totals: [25, 13.2] }, { totals: [8.9, 35.9] }] }],
+  };
+  assert.deepEqual(core.parseLeaders(payload, 'offensive', 'avgPoints', 'PPG'),
+    [{ category: 'PPG', name: 'A Player', value: '35.9' }]);
+  assert.deepEqual(core.parseLeaders(payload, 'general', 'avgRebounds', 'RPG'),
+    [{ category: 'RPG', name: 'A Player', value: '13.2' }]);
+  assert.deepEqual(core.parseLeaders(payload, 'offensive', 'avgBlocks', 'BPG'), []);
+  assert.deepEqual(core.parseLeaders(payload, 'defensive', 'avgPoints', 'PPG'), []);
+  assert.deepEqual(core.parseLeaders({}, 'offensive', 'avgPoints', 'PPG'), []);
+  assert.deepEqual(core.parseLeaders(null, 'offensive', 'avgPoints', 'PPG'), []);
 });
