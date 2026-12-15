@@ -1,7 +1,7 @@
 {
   "version": 1,
   "measured_commit": "7c3acec6200b6324348de246985388f6f0e24212",
-  "method": "Per page: page HTML bytes + CSS/JS/JSON bytes referenced by markup (script src, link href), asset literals inside inline scripts, and JSON fetched by the page's JS bundles (one level, string literals). Budgets are 1.5x measured, rounded up to 1 KiB, with a 32 KiB floor. Interaction budgets are 1.25x measured, rounded up to 1 KiB. SOTA upgrade 2026-11-11 (cursor/sota-platform-upgrade-1bd3): atlas.css theme overrides + empty/insight kit; shell jump/theme chrome; site-nav destinations + T15; new seasons/teams/games/compare pages. Full 1.5x (pages) / 1.25x (interaction) re-measure.",
+  "method": "Per page: page HTML bytes + CSS/JS/JSON bytes referenced by markup (script src, link href), asset literals inside inline scripts, and JSON fetched by the page's JS bundles (one level, string literals). Budgets are 1.5x measured, rounded up to 1 KiB, with a 32 KiB floor. Interaction budgets are 1.25x measured, rounded up to 1 KiB. SOTA upgrade 2026-11-11 (cursor/sota-platform-upgrade-1bd3): atlas.css theme overrides + empty/insight kit; shell jump/theme chrome; site-nav destinations + T15; new seasons/teams/games/compare pages. Full 1.5x (pages) / 1.25x (interaction) re-measure. Arcade rebuild 2026-12-15 (scout/arcade-rebuild eaa889f): draft-night/eigen-clash/forecast-lab added at 1.5x measured via --measure, rounded up to 1 KiB; other entries unchanged (still within budget).",
   "pages": {
     "404.html": {
       "budget_bytes": 186368
@@ -9,8 +9,17 @@
     "compare.html": {
       "budget_bytes": 2373632
     },
+    "draft-night.html": {
+      "budget_bytes": 616448
+    },
+    "eigen-clash.html": {
+      "budget_bytes": 606208
+    },
     "feed-health.html": {
       "budget_bytes": 201728
+    },
+    "forecast-lab.html": {
+      "budget_bytes": 606208
     },
     "games.html": {
       "budget_bytes": 228352
