@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>Games | Vector Hoops</title>
-<meta name="description" content="Play-by-play games on disk: shot charts from real court x/y, a scoring timeline, and an in-game board derived from those events. No invented win probability."/>
+<title>The Arcade | Vector Hoops</title>
+<meta name="description" content="The Vector Hoops arcade: Draft Night, Eigen Clash, Forecast Lab, Twenty Questions, Daily Court and the Atlas — plus tonight live and Pixel Replay."/>
 <link rel="canonical" href="https://hoops.dumbmodel.com/games"/>
 <meta name="color-scheme" content="light dark"/>
 <meta name="theme-color" content="#FCFBF7" media="(prefers-color-scheme: light)"/>
@@ -12,14 +12,14 @@
 <meta property="og:type" content="website"/>
 <meta property="og:site_name" content="Vector Hoops"/>
 <meta property="og:url" content="https://hoops.dumbmodel.com/games"/>
-<meta property="og:title" content="Games | Vector Hoops"/>
-<meta property="og:description" content="Shot charts from NBA play-by-play coordinates. Five games on file."/>
+<meta property="og:title" content="The Arcade | Vector Hoops"/>
+<meta property="og:description" content="Draft Night flagship, five more cabinets, tonight live, and the replay shelf."/>
 <meta property="og:image" content="https://hoops.dumbmodel.com/assets/og-1200x630.png"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="Games | Vector Hoops"/>
-<meta name="twitter:description" content="Shot charts from NBA play-by-play coordinates. Five games on file."/>
+<meta name="twitter:title" content="The Arcade | Vector Hoops"/>
+<meta name="twitter:description" content="Draft Night flagship, five more cabinets, tonight live, and the replay shelf."/>
 <meta name="twitter:image" content="https://hoops.dumbmodel.com/assets/og-1200x630.png"/>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"/>
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"/>
@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="/assets/fonts.css?v=8f376b2a"/>
 <link rel="stylesheet" href="/assets/atlas.css?v=a4b382f9"/>
 <link rel="stylesheet" href="/assets/shell.css?v=98d6bb3a"/>
+<link rel="stylesheet" href="/assets/arcade.css?v=64bd6af2"/>
 <style>
 img,svg,video,canvas{max-width:100%;height:auto;display:block}
 a{color:inherit}
@@ -52,18 +53,99 @@ a{color:inherit}
 <nav class="site-nav" data-active="/games" aria-label="Vector Hoops site"><noscript class="site-nav__noscript"><a href="/">Atlas</a><a href="/play">Play</a><a href="/seasons">Seasons</a><a href="/teams">Teams</a><a href="/games">Games</a><a href="/replay">Replay</a><a href="/live">Live</a><a href="/methods">Methods</a></noscript></nav>
 <main id="main" class="ex-main">
 <header class="title-card">
-<p class="title-card__eyebrow">Explore</p>
-<h1 class="title-card__title">Games</h1>
-<p class="title-card__lede">Shot spots are court feet from the NBA play-by-play in the replay files. The in-game board is counted from those events. There is no win-probability series in the files.</p>
+<p class="title-card__eyebrow">The arcade</p>
+<h1 class="title-card__title">Pick a cabinet.</h1>
+<p class="title-card__lede">Six ways to play with how NBA players actually play — Draft Night leads, built on the current league. Scores and streaks stay on your device.</p>
 </header>
-<div id="game-panel"></div>
-<div class="ex-grid" id="game-list"></div>
+<section class="arcade" aria-label="Arcade cabinets">
+    <div class="cabinets">
+      <a class="cabinet cabinet--flagship" href="/draft-night" data-tone="red">
+        <span class="cabinet__banner">Flagship · Current NBA</span>
+        <span class="cabinet__title">Draft Night</span>
+        <p class="cabinet__text">Slot-draft a starting five: three choices at every position, one reroll token, graded on style cohesion and skill coverage. Daily seed, All-Time mode, shareable deal.</p>
+        <p class="cabinet__meta" data-cabinet-meta="draftNight">2026-27 rosters × latest charted seasons</p>
+        <span class="cabinet__go">Draft your five →</span>
+      </a>
+      <a class="cabinet" href="/eigen-clash" data-tone="blue">
+        <span class="cabinet__banner">10 rounds</span>
+        <span class="cabinet__title">Eigen Clash</span>
+        <p class="cabinet__text">Who plays more like the target? Call the style match before the geometry reveals itself.</p>
+        <p class="cabinet__meta" data-cabinet-meta="eigenClash">Current-NBA style vectors</p>
+        <span class="cabinet__go">Enter the clash →</span>
+      </a>
+      <a class="cabinet" href="/forecast-lab" data-tone="green">
+        <span class="cabinet__banner">2026-27 priors</span>
+        <span class="cabinet__title">Forecast Lab</span>
+        <p class="cabinet__text">Two players, one stat: who does the model project higher per game this season?</p>
+        <p class="cabinet__meta" data-cabinet-meta="forecastLab">arc-ridge-v1 projections</p>
+        <span class="cabinet__go">Beat the prior →</span>
+      </a>
+      <a class="cabinet" href="/twenty-questions" data-tone="marigold">
+        <span class="cabinet__banner">Daily brain-bender</span>
+        <span class="cabinet__title">Twenty Questions</span>
+        <p class="cabinet__text">Think of a player. Twenty yes/no questions dim the map until one career is left.</p>
+        <p class="cabinet__meta">Every charted career on the map</p>
+        <span class="cabinet__go">Think of one →</span>
+      </a>
+      <a class="cabinet" href="/play" data-tone="red">
+        <span class="cabinet__banner">Daily Court</span>
+        <span class="cabinet__title">Find the modern twin</span>
+        <p class="cabinet__text">Five past All-Stars, the same five for everyone today. Find each closest modern twin in six guesses.</p>
+        <p class="cabinet__meta">Same five for everyone, every day</p>
+        <span class="cabinet__go">Play today's five →</span>
+      </a>
+      <a class="cabinet" href="/#atlas" data-tone="blue">
+        <span class="cabinet__banner">The board itself</span>
+        <span class="cabinet__title">The Atlas</span>
+        <p class="cabinet__text">12,966 player-seasons placed by how they played. Tap any dot; the model returns its twins.</p>
+        <p class="cabinet__meta">1996-97 → 2025-26</p>
+        <span class="cabinet__go">Explore the map →</span>
+      </a>
+    </div>
+    <div class="fresh-strip" id="fresh-strip" hidden>
+      <span class="fresh-strip__k">Current NBA</span>
+      <span>Standings and leaders load from ESPN when the feed answers.</span>
+    </div>
+</section>
+<section aria-labelledby="tonight-shelf">
+  <div class="arcade__head"><h2 id="tonight-shelf">Tonight &amp; replay</h2>
+  <p class="arcade__sub">The live league, and real games redrawn play by play.</p></div>
+  <div class="cabinets">
+    <a class="cabinet" href="/live" data-tone="red">
+      <span class="cabinet__banner">Live</span>
+      <span class="cabinet__title">Courtside Live</span>
+      <p class="cabinet__text">Follow tonight's games as they happen, with atlas twins courtside.</p>
+      <span class="cabinet__go">Watch live →</span>
+    </a>
+    <a class="cabinet" href="/replay" data-tone="marigold">
+      <span class="cabinet__banner">Pixel Replay</span>
+      <span class="cabinet__title">Rewatch it in pixels</span>
+      <p class="cabinet__text">Real NBA games redrawn play by play. Pause, rewind, loop, rotate the court.</p>
+      <span class="cabinet__go">Watch a replay →</span>
+    </a>
+    <a class="cabinet" href="/schedule" data-tone="green">
+      <span class="cabinet__banner">Seven days</span>
+      <span class="cabinet__title">Schedule</span>
+      <p class="cabinet__text">Tonight on Live, last night on Replay — the week at a glance.</p>
+      <span class="cabinet__go">See the week →</span>
+    </a>
+  </div>
+</section>
+<section aria-labelledby="replay-shelf">
+  <div class="arcade__head"><h2 id="replay-shelf">The replay shelf</h2>
+  <p class="arcade__sub">Shot spots are court feet from the NBA play-by-play in the replay files. The in-game board is counted from those events — no invented win probability.</p></div>
+  <div id="game-panel"></div>
+  <div class="ex-grid" id="game-list"></div>
+</section>
 </main>
 <!-- footer:stamped -->
 <footer class="site-footer">
   <nav class="site-footer__sitemap" aria-label="Sitemap">
     <div class="site-footer__col">
       <span class="site-footer__col-title">Play</span>
+      <a href="/draft-night">Draft Night</a>
+      <a href="/eigen-clash">Eigen Clash</a>
+      <a href="/forecast-lab">Forecast Lab</a>
       <a href="/play">Daily Court</a>
       <a href="/map-guess">Map Hunt</a>
       <a href="/twenty-questions">Twenty Questions</a>
@@ -77,7 +159,7 @@ a{color:inherit}
       <a href="/players">Players</a>
       <a href="/seasons">Seasons</a>
       <a href="/teams">Teams</a>
-      <a href="/games">Games</a>
+      <a href="/games">Arcade</a>
       <a href="/compare">Compare</a>
       <a href="/insights">Insights</a>
       <a href="/twin-network">Twin Networks</a>
@@ -97,7 +179,10 @@ a{color:inherit}
 <!-- /footer:stamped -->
 <script src="assets/error-boundary.js?v=2fa63abe"></script>
 <script src="assets/keyboard-a11y.js?v=56857206"></script>
-<script src="assets/site-nav.js?v=9b5c4c31" defer></script>
+<script src="assets/site-nav.js?v=e4da7552" defer></script>
 <script src="assets/games.js?v=71262e49" defer></script>
+<script defer src="/assets/arcade-core.js?v=e6b5342f"></script>
+<script defer src="/assets/arcade-fresh.js?v=16c2216d"></script>
+<script defer src="/assets/arcade-shelf.js?v=48c623e1"></script>
 </body>
 </html>

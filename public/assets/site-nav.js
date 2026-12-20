@@ -8,7 +8,7 @@
   'use strict';
 
   var MAP = { href: '/#atlas', label: 'Map', title: 'The atlas: 12,966 player-seasons on a 2-D map' };
-  var PLAY = { href: '/play', label: 'Play', title: 'Daily Court: five past All-Stars, find each modern twin' };
+  var PLAY = { href: '/games', label: 'Play', title: 'The arcade: Draft Night leads, five more cabinets' };
   var HOW = {
     href: '/methods',
     label: 'How it works',
@@ -23,7 +23,10 @@
     { href: '/players', label: 'Players', desc: 'Directory, skill profiles and leaderboards' },
     { href: '/seasons', label: 'Seasons', desc: 'League shape, year by year, from the ledger' },
     { href: '/teams', label: 'Teams', desc: 'Rosters and the games we have on file' },
-    { href: '/games', label: 'Games', desc: 'Play-by-play, shot charts, in-game board' },
+    { href: '/draft-night', label: 'Draft Night', desc: 'Slot-draft a current-NBA five, graded on cohesion and coverage' },
+    { href: '/eigen-clash', label: 'Eigen Clash', desc: 'Who plays more like the target? Call the style cosine' },
+    { href: '/forecast-lab', label: 'Forecast Lab', desc: 'Call the 2026-27 per-game projections, head to head' },
+    { href: '/games', label: 'Arcade', desc: 'All cabinets, tonight live, and the replay shelf' },
     { href: '/compare', label: 'Compare', desc: 'Two player-seasons, skill next to skill' },
     { href: '/insights', label: 'Insights', desc: 'Findings from the model — and from the ledger' },
     { href: '/twin-network', label: 'Twin Networks', desc: 'Every player\u2019s nearest neighbors, mapped as a network' },
@@ -41,6 +44,9 @@
   // EXPLORE straight out of the source, and the stamper refuses a list it cannot
   // read in full.
   var GAMES = [
+    { href: '/draft-night', label: 'Draft Night' },
+    { href: '/eigen-clash', label: 'Eigen Clash' },
+    { href: '/forecast-lab', label: 'Forecast Lab' },
     { href: '/play', label: 'Daily Court' },
     { href: '/map-guess', label: 'Map Hunt' },
     { href: '/twenty-questions', label: 'Twenty Questions' },
@@ -83,7 +89,7 @@
     var active = nav.getAttribute('data-active') || '';
 
     var mapOn = (active === '/' || active === '/#atlas' || active === '/map-guess');
-    var playOn = active === PLAY.href;
+    var playOn = active === PLAY.href || GAMES.some(function (g) { return g.href === active; });
     var exploreItem = EXPLORE.filter(function (l) { return l.href === active; })[0] || null;
     var exploreOn = !!exploreItem;
 
@@ -226,7 +232,7 @@
   // sound.js loads once per page, only when sound is on; the AudioContext is made inside a gesture (Safari)
   function family() {
     var p = location.pathname.replace(/(\/index)?(\.html)?\/?$/, '');
-    return !p ? 'home' : p === '/live' ? 'live' : p === '/replay' ? 'replay' : /^\/(play|map-guess|twenty-questions)/.test(p) ? 'play' : 'calm';
+    return !p ? 'home' : p === '/live' ? 'live' : p === '/replay' ? 'replay' : /^\/(play|map-guess|twenty-questions|draft-night|eigen-clash|forecast-lab|games)/.test(p) ? 'play' : 'calm';
   }
   function audioCtx() {
     var A = global.AudioContext || global.webkitAudioContext;

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://hoops.dumbmodel.com/</loc><lastmod>2026-10-19</lastmod></url>
+  <url><loc>https://hoops.dumbmodel.com/</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://hoops.dumbmodel.com/play</loc><lastmod>2026-10-19</lastmod></url>
   <url><loc>https://hoops.dumbmodel.com/live</loc><lastmod>2026-10-19</lastmod></url>
   <url><loc>https://hoops.dumbmodel.com/replay</loc><lastmod>2026-10-19</lastmod></url>
@@ -16,6 +16,9 @@
   <url><loc>https://hoops.dumbmodel.com/schedule</loc><lastmod>2026-11-11</lastmod></url>
   <url><loc>https://hoops.dumbmodel.com/seasons</loc><lastmod>2026-11-11</lastmod></url>
   <url><loc>https://hoops.dumbmodel.com/teams</loc><lastmod>2026-11-11</lastmod></url>
-  <url><loc>https://hoops.dumbmodel.com/games</loc><lastmod>2026-11-11</lastmod></url>
+  <url><loc>https://hoops.dumbmodel.com/games</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://hoops.dumbmodel.com/compare</loc><lastmod>2026-11-11</lastmod></url>
+  <url><loc>https://hoops.dumbmodel.com/draft-night</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://hoops.dumbmodel.com/eigen-clash</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://hoops.dumbmodel.com/forecast-lab</loc><lastmod>2026-12-15</lastmod></url>
 </urlset>

@@ -216,7 +216,16 @@ def test_second_footer_fails_both_modes(site: Path, capsys: pytest.CaptureFixtur
 
 def test_repo_site_nav_parses() -> None:
     explore, games = sf.load_lists(ROOT)
-    assert [g["href"] for g in games] == ["/play", "/map-guess", "/twenty-questions", "/play/era-crossed", "/replay"]
+    assert [g["href"] for g in games] == [
+        "/draft-night",
+        "/eigen-clash",
+        "/forecast-lab",
+        "/play",
+        "/map-guess",
+        "/twenty-questions",
+        "/play/era-crossed",
+        "/replay",
+    ]
     assert [e["href"] for e in explore] == [
         "/",
         "/map-guess",
@@ -225,6 +234,9 @@ def test_repo_site_nav_parses() -> None:
         "/players",
         "/seasons",
         "/teams",
+        "/draft-night",
+        "/eigen-clash",
+        "/forecast-lab",
         "/games",
         "/compare",
         "/insights",

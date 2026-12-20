@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>Vector Hoops: an atlas of NBA player-seasons</title>
-<meta name="description" content="12,966 NBA player-seasons from 1996–97 to 2025–26, placed by how they played. Pick one and the model returns the three seasons that play most alike."/>
+<title>Vector Hoops Arcade: Draft Night and the atlas of player-seasons</title>
+<meta name="description" content="Draft Night leads the Vector Hoops arcade: slot-draft a current-NBA five, clash styles, call the forecast — on an atlas of 12,966 player-seasons."/>
 <link rel="canonical" href="https://hoops.dumbmodel.com/"/>
 <meta name="theme-color" content="#0F1114" media="(prefers-color-scheme: dark)"/>
 <meta name="theme-color" content="#FCFBF7" media="(prefers-color-scheme: light)"/>
@@ -15,19 +15,20 @@
 <meta property="og:type" content="website"/>
 <meta property="og:site_name" content="Vector Hoops"/>
 <meta property="og:url" content="https://hoops.dumbmodel.com/"/>
-<meta property="og:title" content="Vector Hoops: who plays like this?"/>
-<meta property="og:description" content="An atlas of 12,966 NBA player-seasons. Pick one; the model returns the three that play most alike."/>
+<meta property="og:title" content="Vector Hoops Arcade: Draft Night is open"/>
+<meta property="og:description" content="Slot-draft a current-NBA five and get graded on cohesion and coverage. Five more cabinets, one atlas."/>
 <meta property="og:image" content="https://hoops.dumbmodel.com/assets/og-1200x630.png"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta property="og:image:alt" content="Vector Hoops — Who plays like this? 12,966 NBA player-seasons, drawn as lotería cards on cream paper."/>
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="Vector Hoops: who plays like this?"/>
-<meta name="twitter:description" content="An atlas of 12,966 NBA player-seasons. Pick one; the model returns the three that play most alike."/>
+<meta name="twitter:title" content="Vector Hoops Arcade: Draft Night is open"/>
+<meta name="twitter:description" content="Slot-draft a current-NBA five and get graded on cohesion and coverage. Five more cabinets, one atlas."/>
 <meta name="twitter:image" content="https://hoops.dumbmodel.com/assets/og-1200x630.png"/>
 <link rel="stylesheet" href="assets/fonts.css?v=8f376b2a"/>
 <link rel="stylesheet" href="/assets/atlas.css?v=a4b382f9"/>
 <link rel="stylesheet" href="/assets/shell.css?v=98d6bb3a"/>
+<link rel="stylesheet" href="/assets/arcade.css?v=64bd6af2"/>
 <style>
 /* Home layout only: every colour, card, plate, stat, row, button and state is the kit (atlas.css). */
 .home .main{ padding-top: 0; }
@@ -173,9 +174,14 @@
 
 <main id="main" class="main">
   <header class="title-card hero">
-    <div class="title-card__eyebrow reveal">An atlas of NBA player-seasons</div>
-    <h1 class="hero__title"><span>Who plays</span><span>like <em class="loteria-mark">this?</em></span></h1>
-    <p class="title-card__lede hero__lede reveal reveal-1">Type any player. A neural embedding finds the three seasons since <span data-fact="season_first">1996-97</span> that play most alike &mdash; across eras, teams and positions.</p>
+    <div class="title-card__eyebrow reveal">The Vector Hoops arcade · current NBA inside</div>
+    <h1 class="hero__title"><span>Draft Night</span><span>is <em class="loteria-mark">open.</em></span></h1>
+    <p class="title-card__lede hero__lede reveal reveal-1">Slot-draft a starting five from today&rsquo;s league and get graded on how alike they play and whether every job is covered. Five more cabinets below &mdash; and the atlas of <span data-fact="player_seasons">12,966</span> player-seasons is still the board they all stand on.</p>
+    <div class="hero__try reveal reveal-1">
+      <a class="btn" href="/draft-night">Draft your five</a>
+      <a class="btn" href="/games">All cabinets</a>
+      <a class="btn" href="#atlas">The atlas</a>
+    </div>
     <div class="hero-search reveal reveal-2">
       <div class="atlas-search" role="search">
         <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.25" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="11" y1="11" x2="15" y2="15" stroke="currentColor" stroke-width="1.5"/></svg>
@@ -191,16 +197,72 @@
     </div>
   </header>
 
-  <section class="loteria-row" id="loteria-row" aria-label="Featured twin cards">
-    <!-- filled by engagement.js: Twin of the Day + 2 featured twins, from the TOTD table — no new data -->
-  </section>
-
   <section class="tonight" id="tonight" aria-label="Tonight in the NBA">
     <span class="tonight__k"><span class="tonight__dot" aria-hidden="true"></span><span id="tonight-k">Tonight</span></span>
     <p class="tonight__text" id="tonight-text">Courtside Live follows every NBA game as it happens, with Pixel Replay a play behind the feed.</p>
     <ul class="tonight__games" id="tonight-games" hidden></ul>
     <span class="tonight__links"><a href="/live">Courtside Live</a><a href="/replay">Pixel Replay</a></span>
   </section>
+
+  <section class="arcade" aria-labelledby="arcade-title">
+    <div class="arcade__head">
+      <h2 id="arcade-title">The cabinets</h2>
+      <p class="arcade__sub">Draft Night leads. Scores and streaks persist on your device.</p>
+    </div>
+    <div class="cabinets">
+      <a class="cabinet cabinet--flagship" href="/draft-night" data-tone="red">
+        <span class="cabinet__banner">Flagship · Current NBA</span>
+        <span class="cabinet__title">Draft Night</span>
+        <p class="cabinet__text">Slot-draft a starting five: three choices at every position, one reroll token, graded on style cohesion and skill coverage. Daily seed, All-Time mode, shareable deal.</p>
+        <p class="cabinet__meta" data-cabinet-meta="draftNight">2026-27 rosters × latest charted seasons</p>
+        <span class="cabinet__go">Draft your five →</span>
+      </a>
+      <a class="cabinet" href="/eigen-clash" data-tone="blue">
+        <span class="cabinet__banner">10 rounds</span>
+        <span class="cabinet__title">Eigen Clash</span>
+        <p class="cabinet__text">Who plays more like the target? Call the style match before the geometry reveals itself.</p>
+        <p class="cabinet__meta" data-cabinet-meta="eigenClash">Current-NBA style vectors</p>
+        <span class="cabinet__go">Enter the clash →</span>
+      </a>
+      <a class="cabinet" href="/forecast-lab" data-tone="green">
+        <span class="cabinet__banner">2026-27 priors</span>
+        <span class="cabinet__title">Forecast Lab</span>
+        <p class="cabinet__text">Two players, one stat: who does the model project higher per game this season?</p>
+        <p class="cabinet__meta" data-cabinet-meta="forecastLab">arc-ridge-v1 projections</p>
+        <span class="cabinet__go">Beat the prior →</span>
+      </a>
+      <a class="cabinet" href="/twenty-questions" data-tone="marigold">
+        <span class="cabinet__banner">Daily brain-bender</span>
+        <span class="cabinet__title">Twenty Questions</span>
+        <p class="cabinet__text">Think of a player. Twenty yes/no questions dim the map until one career is left.</p>
+        <p class="cabinet__meta">Every charted career on the map</p>
+        <span class="cabinet__go">Think of one →</span>
+      </a>
+      <a class="cabinet" href="/play" data-tone="red">
+        <span class="cabinet__banner">Daily Court</span>
+        <span class="cabinet__title">Find the modern twin</span>
+        <p class="cabinet__text">Five past All-Stars, the same five for everyone today. Find each closest modern twin in six guesses.</p>
+        <p class="cabinet__meta">Same five for everyone, every day</p>
+        <span class="cabinet__go">Play today's five →</span>
+      </a>
+      <a class="cabinet" href="/#atlas" data-tone="blue">
+        <span class="cabinet__banner">The board itself</span>
+        <span class="cabinet__title">The Atlas</span>
+        <p class="cabinet__text">12,966 player-seasons placed by how they played. Tap any dot; the model returns its twins.</p>
+        <p class="cabinet__meta">1996-97 → 2025-26</p>
+        <span class="cabinet__go">Explore the map →</span>
+      </a>
+    </div>
+    <div class="fresh-strip" id="fresh-strip" hidden>
+      <span class="fresh-strip__k">Current NBA</span>
+      <span>Standings and leaders load from ESPN when the feed answers.</span>
+    </div>
+  </section>
+
+  <section class="loteria-row" id="loteria-row" aria-label="Featured twin cards">
+    <!-- filled by engagement.js: Twin of the Day + 2 featured twins, from the TOTD table — no new data -->
+  </section>
+
 
   <section id="atlas" class="instrument reveal reveal-3" aria-labelledby="atlas-title">
     <div class="plate">
@@ -310,6 +372,9 @@
   <nav class="site-footer__sitemap" aria-label="Sitemap">
     <div class="site-footer__col">
       <span class="site-footer__col-title">Play</span>
+      <a href="/draft-night">Draft Night</a>
+      <a href="/eigen-clash">Eigen Clash</a>
+      <a href="/forecast-lab">Forecast Lab</a>
       <a href="/play">Daily Court</a>
       <a href="/map-guess">Map Hunt</a>
       <a href="/twenty-questions">Twenty Questions</a>
@@ -323,7 +388,7 @@
       <a href="/players">Players</a>
       <a href="/seasons">Seasons</a>
       <a href="/teams">Teams</a>
-      <a href="/games">Games</a>
+      <a href="/games">Arcade</a>
       <a href="/compare">Compare</a>
       <a href="/insights">Insights</a>
       <a href="/twin-network">Twin Networks</a>
@@ -342,7 +407,7 @@
 </footer>
 <!-- /footer:stamped -->
 
-<script defer src="/assets/site-nav.js?v=9b5c4c31"></script>
+<script defer src="/assets/site-nav.js?v=e4da7552"></script>
 <script defer src="/assets/vh-analytics.js?v=d838a3e1"></script>
 <script defer src="/assets/vh-peers.js?v=860629b9"></script>
 <script defer src="/assets/served-constants.js?v=8ba12340"></script>
@@ -353,6 +418,9 @@
 <script src="assets/site-facts.js?v=f8edaf37" defer></script>
 <script defer src="/assets/engagement.js?v=dfd25457"></script>
 <script defer src="/assets/home-tonight.js?v=881d28f9"></script>
+<script defer src="/assets/arcade-core.js?v=e6b5342f"></script>
+<script defer src="/assets/arcade-fresh.js?v=16c2216d"></script>
+<script defer src="/assets/arcade-shelf.js?v=48c623e1"></script>
 <script defer src="/assets/inline-index.js?v=2ad73c39"></script>
 </body>
 </html>

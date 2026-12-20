@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Draft Night — Vector Hoops</title>
+<meta name="description" content="Slot-draft a starting five from the current NBA. Three choices per position, one reroll, graded on style cohesion and skill coverage."/>
+<link rel="canonical" href="https://hoops.dumbmodel.com/draft-night"/>
+<meta name="color-scheme" content="light dark"/>
+<meta name="theme-color" content="#0F1114" media="(prefers-color-scheme: dark)"/>
+<meta name="theme-color" content="#FCFBF7" media="(prefers-color-scheme: light)"/>
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="Vector Hoops"/>
+<meta property="og:url" content="https://hoops.dumbmodel.com/draft-night"/>
+<meta property="og:title" content="Draft Night — Vector Hoops"/>
+<meta property="og:description" content="Slot-draft a starting five from the current NBA. Three choices per position, one reroll, graded on style cohesion and skill coverage."/>
+<meta property="og:image" content="https://hoops.dumbmodel.com/assets/og-1200x630.png"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Draft Night — Vector Hoops"/>
+<meta name="twitter:description" content="Slot-draft a starting five from the current NBA. Three choices per position, one reroll, graded on style cohesion and skill coverage."/>
+<meta name="twitter:image" content="https://hoops.dumbmodel.com/assets/og-1200x630.png"/>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"/>
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"/>
+<link rel="manifest" href="/manifest.json"/>
+<link rel="stylesheet" href="/assets/fonts.css?v=8f376b2a"/>
+<link rel="stylesheet" href="/assets/atlas.css?v=a4b382f9"/>
+<link rel="stylesheet" href="/assets/shell.css?v=98d6bb3a"/>
+<link rel="stylesheet" href="/assets/arcade.css?v=64bd6af2"/>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<noscript><p class="noscript-note">This cabinet needs JavaScript to deal the draft. The <a href="/methods">methods</a> are readable without it.</p></noscript>
+<nav class="site-nav" data-active="/draft-night" aria-label="Vector Hoops site"></nav>
+<main id="main" class="game-main">
+  <header class="game-hero">
+    <div class="game-hero__eyebrow">Draft Night · the flagship cabinet</div>
+    <h1>Draft your five.</h1>
+    <p class="game-hero__lede">The slot deals three names at every position — current NBA by default. Pick one, spend your one reroll wisely, and get graded on how alike they play and whether every job is covered.</p>
+  </header>
+  <div class="game-modes" role="group" aria-label="Draft mode">
+    <button type="button" data-mode="current" aria-pressed="true">Current NBA</button>
+    <button type="button" data-mode="daily" aria-pressed="false">Daily seed</button>
+    <button type="button" data-mode="alltime" aria-pressed="false">All-Time</button>
+  </div>
+  <p class="game-status" id="draft-status" aria-live="polite"></p>
+  <div class="drafted-five" id="drafted-five" aria-label="Your drafted five"></div>
+  <div id="slot-slot" aria-live="polite"><p class="game-note">Dealing the slot…</p></div>
+  <div id="grade-slot"></div>
+  <p class="game-note" id="pool-note"></p>
+  <p class="game-note">How the grade works: <b>cohesion</b> is the mean style similarity between your five
+  players' 14-stat style vectors (era-normalized per-100 stats — how alike they play);
+  <b>coverage</b> checks that somebody actually does each job — scoring, playmaking, rebounding,
+  defense, outside shooting, impact. Projected wins is a toy line from the blended grade, not a
+  forecast. Same seed, same deal: share yours and make someone beat it.
+  More cabinets in the <a href="/games">arcade</a>.</p>
+</main>
+<!-- footer:stamped -->
+<footer class="site-footer">
+  <nav class="site-footer__sitemap" aria-label="Sitemap">
+    <div class="site-footer__col">
+      <span class="site-footer__col-title">Play</span>
+      <a href="/draft-night">Draft Night</a>
+      <a href="/eigen-clash">Eigen Clash</a>
+      <a href="/forecast-lab">Forecast Lab</a>
+      <a href="/play">Daily Court</a>
+      <a href="/map-guess">Map Hunt</a>
+      <a href="/twenty-questions">Twenty Questions</a>
+      <a href="/play/era-crossed">Era Crossed</a>
+      <a href="/replay">Pixel Replay</a>
+    </div>
+    <div class="site-footer__col">
+      <span class="site-footer__col-title">Explore</span>
+      <a href="/live">Live</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/players">Players</a>
+      <a href="/seasons">Seasons</a>
+      <a href="/teams">Teams</a>
+      <a href="/games">Arcade</a>
+      <a href="/compare">Compare</a>
+      <a href="/insights">Insights</a>
+      <a href="/twin-network">Twin Networks</a>
+      <a href="/playoff-runs">Playoff Runs</a>
+      <a href="/taxonomy">Taxonomy</a>
+      <a href="/guide">Guide</a>
+    </div>
+    <div class="site-footer__col">
+      <span class="site-footer__col-title">How it works</span>
+      <a href="/methods">Methods</a>
+      <a href="/models/mtnn-v5">Models</a>
+      <a href="https://github.com/jcdavis131/vector-hoops" rel="noopener">Source on GitHub</a>
+    </div>
+  </nav>
+  <p class="site-footer__attribution">Scores and stats from stats.nba.com and ESPN · A <a href="https://dumbmodel.com">dumbmodel</a> project</p>
+</footer>
+<!-- /footer:stamped -->
+<script defer src="/assets/site-nav.js?v=e4da7552"></script>
+<script defer src="/assets/arcade-core.js?v=e6b5342f"></script>
+<script defer src="/assets/draft-night.js?v=7f83e8bf"></script>
+</body>
+</html>
