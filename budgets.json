@@ -63,6 +63,9 @@
     "methods.html": {
       "budget_bytes": 259072
     },
+    "models/emb-v7.html": {
+      "budget_bytes": 32768
+    },
     "models/mtnn-v5.html": {
       "budget_bytes": 214016
     },
@@ -113,7 +116,7 @@
     }
   },
   "interaction": {
-    "js_total_bytes": 1211392,
+    "js_total_bytes": 1214464,
     "js_worst_page_bytes": 384000,
     "assets_worst_page_bytes": 1971200
   }
