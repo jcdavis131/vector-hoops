@@ -1,0 +1,119 @@
+"""Where datasets, runs and comparisons live, and how they get there.
+
+  datasets/<id>/data.npz, manifest.json          a frozen training set
+  runs/<id>/run.json, embedding.npz, seed-*.npz  one recipe on one dataset
+  comparisons/<a>--<b>.json                      how two runs differ
+  test-looks.jsonl                               each time the test split was opened
+
+The JSON file is written last and names every other file by its hash, so a folder
+without one is unfinished and a folder that does not match one is damaged.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import json
+import os
+import re
+from collections.abc import Iterator, Mapping
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from artifact_io import atomic_savez, atomic_write_json, sha256_file
+from datafactory.lake import exclusive, now
+
+STORE_ENV = "HOOPS_MODELS"
+DEFAULT_STORE = Path(__file__).resolve().parents[1] / "data" / "models"
+
+
+class StoreError(RuntimeError):
+    """Something asked for is missing, damaged, or in use."""
+
+
+def fingerprint(value: Any) -> str:
+    """The same content gives the same 12 letters."""
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()[:12]
+
+
+def arrays_sha256(arrays: Mapping[str, np.ndarray]) -> str:
+    """Of the values, not the file: a zip also stores the time it was written."""
+    digest = hashlib.sha256()
+    for name in sorted(arrays):
+        a = np.ascontiguousarray(arrays[name])
+        digest.update(f"{name}|{a.dtype.str}|{a.shape}|".encode())
+        digest.update(a.tobytes())
+    return digest.hexdigest()
+
+
+class Store:
+    def __init__(self, root: str | os.PathLike[str] | None = None) -> None:
+        self.root = Path(root or os.environ.get(STORE_ENV) or DEFAULT_STORE).resolve()
+
+    @contextlib.contextmanager
+    def only_me(self) -> Iterator[None]:
+        """One job at a time: this computer has one graphics card."""
+        with exclusive(self.root / ".lock") as mine:
+            if not mine:
+                raise StoreError(f"another job is using {self.root}")
+            yield
+
+    def folder(self, kind: str, name: str) -> Path:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name):
+            raise StoreError(f"{name!r} is not a name")
+        return self.root / kind / name
+
+    def save(self, kind: str, name: str, about: dict[str, Any], files: Mapping[str, Mapping[str, np.ndarray]]) -> None:
+        """Arrays first, the record last."""
+        folder = self.folder(kind, name)
+        folder.mkdir(parents=True, exist_ok=True)
+        for file, arrays in files.items():
+            atomic_savez(folder / file, **arrays)
+        hashes = {p.name: sha256_file(p) for p in sorted(folder.glob("*.npz"))}
+        atomic_write_json(folder / "record.json", {**about, "saved_at": now(), "files": hashes}, indent=1)
+
+    def record(self, kind: str, name: str) -> dict[str, Any]:
+        path = self.folder(kind, name) / "record.json"
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            have = ", ".join(self.names(kind)) or "none"
+            raise StoreError(f"no finished {kind[:-1]} {name!r}; there are: {have}") from None
+        except ValueError as e:
+            raise StoreError(f"{path} is damaged") from e
+
+    def arrays(self, kind: str, name: str, file: str) -> dict[str, np.ndarray]:
+        """Checked against the record, so an edited file is never mistaken for the real one."""
+        path = self.folder(kind, name) / file
+        if (want := self.record(kind, name)["files"].get(file)) is None:
+            raise StoreError(f"{kind}/{name} has no {file}")
+        if not path.exists() or sha256_file(path) != want:
+            raise StoreError(f"{path} does not match its record")
+        with np.load(path, allow_pickle=False) as z:
+            return {k: z[k] for k in z.files}
+
+    def names(self, kind: str) -> list[str]:
+        return sorted(p.parent.name for p in (self.root / kind).glob("*/record.json"))
+
+    def unfinished(self, kind: str) -> list[str]:
+        folder = self.root / kind
+        return sorted(p.name for p in folder.glob("*") if not (p / "record.json").exists())
+
+    def damage(self) -> list[str]:
+        """Every file that is missing or no longer matches its record."""
+        bad = []
+        for kind in ("datasets", "runs"):
+            for name in self.names(kind):
+                for file, want in self.record(kind, name)["files"].items():
+                    path = self.folder(kind, name) / file
+                    if not path.exists() or sha256_file(path) != want:
+                        bad.append(f"{kind}/{name}/{file}")
+        return bad
+
+    def note_test_look(self, **about: Any) -> int:
+        """Record that the test split was opened. Returns how often it has been."""
+        path = self.root / "test-looks.jsonl"
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"at": now(), **about}) + "\n")
+        return len(path.read_text(encoding="utf-8").splitlines())

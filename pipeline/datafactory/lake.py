@@ -60,6 +60,21 @@ def _lock(fd: int) -> None:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
 
+@contextlib.contextmanager
+def exclusive(path: Path) -> Iterator[bool]:
+    """True while no other program holds this file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+b") as fh:
+        fh.seek(0)
+        try:
+            _lock(fh.fileno())
+        except OSError:
+            mine = False
+        else:
+            mine = True
+        yield mine
+
+
 class Lake:
     def __init__(self, root: str | os.PathLike[str] | None = None) -> None:
         self.root = Path(root or os.environ.get(LAKE_ENV) or DEFAULT_LAKE).resolve()
@@ -67,13 +82,9 @@ class Lake:
     @contextlib.contextmanager
     def only_me(self) -> Iterator[None]:
         """One writer at a time."""
-        self.root.mkdir(parents=True, exist_ok=True)
-        with (self.root / ".lock").open("a+b") as fh:
-            fh.seek(0)
-            try:
-                _lock(fh.fileno())
-            except OSError as e:
-                raise LakeError(f"another run is using {self.root}") from e
+        with exclusive(self.root / ".lock") as mine:
+            if not mine:
+                raise LakeError(f"another run is using {self.root}")
             yield
 
     # raw ------------------------------------------------------------------
