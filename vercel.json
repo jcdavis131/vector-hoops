@@ -524,6 +524,151 @@
       "source": "/cabinets",
       "destination": "/games",
       "permanent": true
+    },
+    {
+      "source": "/games.html",
+      "destination": "/games",
+      "permanent": true
+    },
+    {
+      "source": "/draft-night.html",
+      "destination": "/draft-night",
+      "permanent": true
+    },
+    {
+      "source": "/eigen-clash.html",
+      "destination": "/eigen-clash",
+      "permanent": true
+    },
+    {
+      "source": "/forecast-lab.html",
+      "destination": "/forecast-lab",
+      "permanent": true
+    },
+    {
+      "source": "/play.html",
+      "destination": "/play",
+      "permanent": true
+    },
+    {
+      "source": "/map-guess.html",
+      "destination": "/map-guess",
+      "permanent": true
+    },
+    {
+      "source": "/twenty-questions.html",
+      "destination": "/twenty-questions",
+      "permanent": true
+    },
+    {
+      "source": "/players.html",
+      "destination": "/players",
+      "permanent": true
+    },
+    {
+      "source": "/compare.html",
+      "destination": "/compare",
+      "permanent": true
+    },
+    {
+      "source": "/insights.html",
+      "destination": "/insights",
+      "permanent": true
+    },
+    {
+      "source": "/guide.html",
+      "destination": "/guide",
+      "permanent": true
+    },
+    {
+      "source": "/methods.html",
+      "destination": "/methods",
+      "permanent": true
+    },
+    {
+      "source": "/live.html",
+      "destination": "/live",
+      "permanent": true
+    },
+    {
+      "source": "/replay.html",
+      "destination": "/replay",
+      "permanent": true
+    },
+    {
+      "source": "/schedule.html",
+      "destination": "/schedule",
+      "permanent": true
+    },
+    {
+      "source": "/seasons.html",
+      "destination": "/seasons",
+      "permanent": true
+    },
+    {
+      "source": "/teams.html",
+      "destination": "/teams",
+      "permanent": true
+    },
+    {
+      "source": "/taxonomy.html",
+      "destination": "/taxonomy",
+      "permanent": true
+    },
+    {
+      "source": "/twin-network.html",
+      "destination": "/twin-network",
+      "permanent": true
+    },
+    {
+      "source": "/playoff-runs.html",
+      "destination": "/playoff-runs",
+      "permanent": true
+    },
+    {
+      "source": "/research.html",
+      "destination": "/research",
+      "permanent": true
+    },
+    {
+      "source": "/status.html",
+      "destination": "/status",
+      "permanent": true
+    },
+    {
+      "source": "/ownership.html",
+      "destination": "/ownership",
+      "permanent": true
+    },
+    {
+      "source": "/offline.html",
+      "destination": "/offline",
+      "permanent": true
+    },
+    {
+      "source": "/feed-health.html",
+      "destination": "/feed-health",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/webgpu-knn",
+      "destination": "/methods",
+      "permanent": true
+    },
+    {
+      "source": "/model-lab",
+      "destination": "/methods",
+      "permanent": true
+    },
+    {
+      "source": "/hoops.html",
+      "destination": "/",
+      "permanent": true
     }
   ]
 }

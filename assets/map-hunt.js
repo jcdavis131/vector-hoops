@@ -341,7 +341,17 @@
 
     jsonOf(fetch('assets/map-hunt/index.json?v=d433e363', { cache: 'force-cache' }), 'index.json').then(function (idx) {
       var dayInfo = idx.days && idx.days[state.day];
-      if (!dayInfo) throw new NoPuzzle(state.day);
+      if (!dayInfo) {
+        /* Encore cycling: index window ended 2026-11-24; reuse puzzles
+           deterministically by date offset instead of a dead end. */
+        var keys = Object.keys(idx.days || {}).sort();
+        if (!keys.length) throw new NoPuzzle(state.day);
+        var base = Date.parse(keys[0] + 'T00:00:00Z');
+        var want = Date.parse(state.day + 'T00:00:00Z');
+        var off = Math.abs(Math.round((want - base) / 86400000)) % keys.length;
+        state.encoreDay = keys[off];
+        dayInfo = idx.days[state.encoreDay];
+      }
       state.mhPool = +idx.mh_pool || null; state.thPool = +idx.th_pool || null;
       return jsonOf(fetch('assets/map-hunt/candidates.json?v=f34bb08b', { cache: 'force-cache' }), 'candidates.json').then(function (cands) {
         state.candList = cands;
@@ -362,7 +372,7 @@
           state.twinSim = g[6];
         }
         paintPuzzleMeta();
-        return fetchU8(ASSET_BASE + 'puzzles/' + state.day + '-' + state.mode + '.u8');
+        return fetchU8(ASSET_BASE + 'puzzles/' + (state.encoreDay || state.day) + '-' + state.mode + '.u8');
       });
     }).then(function (u8) {
       if (u8.length !== N_ROWS) throw new Error('The distance file has ' + u8.length + ' rows, expected ' + N_ROWS + '.');
@@ -387,7 +397,7 @@
     var el = $('#mh-puzzle');
     if (!el) return;
     var modeWord = state.mode === 'mh' ? 'Daily Map Hunt' : 'Twin Hunt';
-    var replay = state.replay ? ' <span class="mh-replay">replaying a shared puzzle</span>' : '';
+    var replay = state.encoreDay ? ' <span class="mh-replay">encore puzzle from ' + esc(state.encoreDay) + '</span>' : state.replay ? ' <span class="mh-replay">replaying a shared puzzle</span>' : '';
     var given = state.mode === 'th'
       ? '<p class="mh-given">Find <b>' + esc(state.givenName) + '</b> <span class="mh-season">' + esc(state.givenSeason) + '</span>&rsquo;s <b>era twin</b>: the season from another decade that plays most alike. The given player is the highlighted point on the map.</p>'
       : '<p class="mh-given">A mystery star is hiding somewhere on the map. Tap points to get warmer or colder.</p>';

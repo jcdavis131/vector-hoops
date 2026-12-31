@@ -57,7 +57,8 @@
       b.querySelector('[data-reveal]').textContent =
         'projected ' + cur.pair[j][k].toFixed(2) + ' ' + cur.stat.label;
     });
-    state.round += 1;
+    state.round += 1; /* score-refresh: status must show post-answer score, incl. round 10 */
+    var st=$('lab-status'); if(st) st.innerHTML=st.innerHTML.replace(/Score <b>\d+<\/b>/,'Score <b>'+state.score+'</b>').replace(/Streak <b>\d+<\/b>/,'Streak <b>'+state.streak+'</b>');
     var last = state.round >= ROUNDS;
     $('lab-next').innerHTML = '<button type="button" class="arcade-btn arcade-btn--primary" id="lab-go">' +
       (last ? 'See final score' : 'Next call') + '</button>' +

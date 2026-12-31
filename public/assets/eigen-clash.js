@@ -53,7 +53,8 @@
       b.querySelector('[data-reveal]').textContent =
         'style similarity ' + cur.cos[j].toFixed(2) + (j === i ? (right ? ' — you called it' : ' — your pick') : '');
     });
-    state.round += 1;
+    state.round += 1; /* score-refresh: status must show post-answer score, incl. round 10 */
+    var st=$('clash-status'); if(st) st.innerHTML=st.innerHTML.replace(/Score <b>\d+<\/b>/,'Score <b>'+state.score+'</b>').replace(/Streak <b>\d+<\/b>/,'Streak <b>'+state.streak+'</b>');
     var last = state.round >= ROUNDS;
     $('clash-next').innerHTML = '<button type="button" class="arcade-btn arcade-btn--primary" id="clash-go">' +
       (last ? 'See final score' : 'Next clash') + '</button>' +
