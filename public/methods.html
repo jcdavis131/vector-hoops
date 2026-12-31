@@ -72,7 +72,7 @@
   <header class="title-card">
     <div class="title-card__eyebrow reveal">Methods</div>
     <h1 class="title-card__title">Every data number can be <em>recomputed from source</em></h1>
-    <p class="title-card__lede reveal reveal-1">Every season becomes a 64-number fingerprint. Seasons with similar fingerprints played similar basketball. The model reads 130 features per season to build it. The training lab — how the fingerprint was taught, graded and debugged — lives in the <a href="/research.html">research notebook</a>. One caveat: the v5 champion was promoted with its promotion gate waived — see <a href="/status">Status</a>.</p>
+    <p class="title-card__lede reveal reveal-1">Every season becomes a 64-number fingerprint. Seasons with similar fingerprints played similar basketball. The model reads 130 features per season to build it. The training lab — how the fingerprint was taught, graded and debugged — lives in the <a href="/research">research notebook</a>. One caveat: the v5 champion was promoted with its promotion gate waived — see <a href="/status">Status</a>.</p>
   </header>
 
   <nav class="doc-toc" aria-label="On this page">
@@ -119,7 +119,7 @@ Tower 17×: 2d_in→160 LN GELU → 160→32 LN + skip ×2 → 32-d (544 total)
 + season_emb 12-d → 556 → 556→256 GELU → <b>64 L2</b>
 Heads: 8 arch / 5 pos / 14 next / 18 skill towers — 12 core + 6 wide (64→16→1)
 ~224K params · ONNX 548 KB</pre>
-      <p class="caption">The old test was too easy — a memorizing model scored 1.0. The current test is leak-free <i>by design</i> — train and test never overlap, so the 1.0 score can&rsquo;t come back. But &ldquo;leak-free&rdquo; covers the test, not the champion: the v5 champion was promoted with its promotion gate waived, and the original run files needed to re-derive its numbers have a lineage gap, disclosed in <a href="/status">Status</a>. The full scorecard, the training commands and the promote gate live in the <a href="/research.html">research notebook</a>.</p>
+      <p class="caption">The old test was too easy — a memorizing model scored 1.0. The current test is leak-free <i>by design</i> — train and test never overlap, so the 1.0 score can&rsquo;t come back. But &ldquo;leak-free&rdquo; covers the test, not the champion: the v5 champion was promoted with its promotion gate waived, and the original run files needed to re-derive its numbers have a lineage gap, disclosed in <a href="/status">Status</a>. The full scorecard, the training commands and the promote gate live in the <a href="/research">research notebook</a>.</p>
       <p id="era-crossed"><b>Era Crossed.</b> The correct answer is the nearest other-decade career by cosine similarity in the 64-d embedding (from eratwins.json); the three distractors are three of the other four shipped top-5 candidates. Similarity shown is cosine &times; 100 &mdash; a closeness score, not a percentage of anything. 1,313 rounds are pre-dealt into 131 games at build time; one game (~4 KB) downloads per visit.</p>
     </section>
 
@@ -181,7 +181,7 @@ Heads: 8 arch / 5 pos / 14 next / 18 skill towers — 12 core + 6 wide (64→16�
       <blockquote class="vh-quote" id="quote-recompute"><p>&ldquo;Every data number can be recomputed from source.&rdquo;</p><a class="vh-quote__src" href="#vector-space">from What does the model see?</a></blockquote>
       <blockquote class="vh-quote" id="quote-how-players-play"><p>&ldquo;The model&rsquo;s cards measure how players play, not how good they are.&rdquo;</p><a class="vh-quote__src" href="/insights">from the Insights hub</a></blockquote>
       <blockquote class="vh-quote" id="quote-no-fake"><p>&ldquo;We don&rsquo;t fake them.&rdquo;</p><a class="vh-quote__src" href="/playoff-runs#how-scored">from Greatest Playoff Runs</a></blockquote>
-      <blockquote class="vh-quote" id="quote-hype-check"><p>&ldquo;We checked the hype first: the paper&rsquo;s &lsquo;18%&rsquo; claim appears in neither its abstract nor its full text.&rdquo;</p><a class="vh-quote__src" href="/research.html#frontier">from the Frontier Program, research notebook</a></blockquote>
+      <blockquote class="vh-quote" id="quote-hype-check"><p>&ldquo;We checked the hype first: the paper&rsquo;s &lsquo;18%&rsquo; claim appears in neither its abstract nor its full text.&rdquo;</p><a class="vh-quote__src" href="/research#frontier">from the Frontier Program, research notebook</a></blockquote>
     </section>
 
     <section id="limitations">
@@ -202,7 +202,7 @@ Heads: 8 arch / 5 pos / 14 next / 18 skill towers — 12 core + 6 wide (64→16�
       <div class="doc-eyebrow">For engineers</div>
       <div class="vh-researchcard">
         <h3>The research notebook</h3>
-        <p>Everything this page leaves out lives in the <a href="/research.html">research notebook</a>: the training cockpit with the exact v6 candidate command, the promote-gate scorecard, the CQS weight dumps, the explorer and probe debuggers, the architecture animations, the full lab pipeline, and the skills lens, forecast and accuracy-harness sections. Written for engineers and research readers — it also feeds the eye.jcamd.com research entries. Not a fan explainer.</p>
+        <p>Everything this page leaves out lives in the <a href="/research">research notebook</a>: the training cockpit with the exact v6 candidate command, the promote-gate scorecard, the CQS weight dumps, the explorer and probe debuggers, the architecture animations, the full lab pipeline, and the skills lens, forecast and accuracy-harness sections. Written for engineers and research readers — it also feeds the eye.jcamd.com research entries. Not a fan explainer.</p>
       </div>
     </section>
 
