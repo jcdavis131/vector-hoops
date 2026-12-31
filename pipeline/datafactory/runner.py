@@ -6,6 +6,7 @@ Nothing is published unless every table and every check of the batch passes.
 from __future__ import annotations
 
 import hashlib
+import traceback
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
@@ -13,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from ingest import FetchError
+from seasons import LAST_SEASON, season_label
 
 from datafactory import contracts
 from datafactory.contracts import TABLES, Row, Table, check_rows
@@ -21,7 +23,7 @@ from datafactory.net import Client
 from datafactory.policy import NotAllowedError, Rule
 from datafactory.source import Check, Job, Source
 
-OK, CHECK_FAILED, FETCH_FAILED, NOT_ALLOWED = 0, 1, 2, 3
+OK, CHECK_FAILED, FETCH_FAILED, NOT_ALLOWED, BROKEN = 0, 1, 2, 3, 4
 MAX_SHRINK = 0.05
 
 
@@ -41,10 +43,14 @@ class Outcome:
         return asdict(self)
 
 
+PARSING = ("contracts", "releases", "wikipedia", "wikitext")
+
+
 def code_version(source: Source) -> str:
-    """Changes when the parser or the contracts do, so stale tables can be found."""
+    """Changes when the parser, its helpers or the contracts do, so stale tables can be found."""
     digest = hashlib.sha256()
-    for path in (Path(contracts.__file__), Path(contracts.__file__).with_name("sources") / f"{source.name}.py"):
+    folder = Path(contracts.__file__).parent
+    for path in (*(folder / f"{name}.py" for name in PARSING), folder / "sources" / f"{source.name}.py"):
         digest.update(path.read_bytes().replace(b"\r\n", b"\n") if path.exists() else b"")
     return digest.hexdigest()[:16]
 
@@ -61,55 +67,75 @@ def run_batch(
     client: Client | None = None,
 ) -> Outcome:
     out = Outcome(source.name, batch)
-    limit = 0
+    job = Job(source, batch, lake, None, refresh)
     try:
         if rule is None:
             raise NotAllowedError(f"{source.name} has no entry in policy.json")
         limit = rule.allow(batch)
-        job = Job(source, batch, lake, None if offline else client or Client(limit), refresh)
-        parsed = {name: list(rows) for name, rows in source.parse(job).items()}
-        good = _check_tables(job, parsed, out, accept_shrink)
-        if all(c.ok for c in out.checks):
-            out.checks += source.checks(job, good)
-        out.skipped = dict(job.skipped)
-        if job.client is not None:
-            out.downloaded_bytes = limit - job.client.left if client is None else 0
+        _exists(source, batch)
+        job.client = None if offline else client or Client(limit)
+        before = job.client.left if job.client else 0
+        try:
+            parsed = {name: list(rows) for name, rows in source.parse(job).items()}
+        finally:
+            out.downloaded_bytes = before - job.client.left if job.client else 0
+        _judge(job, parsed, out, accept_shrink, rule)
     except NotAllowedError as e:
         out.code, out.message = NOT_ALLOWED, str(e)
-        return out
     except FetchError as e:
         out.code, out.message = FETCH_FAILED, str(e)
-        return out
+    except Exception as e:  # noqa: BLE001 - one broken batch must not stop the others
+        at = traceback.extract_tb(e.__traceback__)[-1]
+        out.code = BROKEN
+        out.message = f"nothing published; {type(e).__name__}: {e} ({Path(at.filename).name}:{at.lineno})"
+    return out
+
+
+def _exists(source: Source, batch: str) -> None:
+    """Refuse a season that never was, and one from before the source began."""
+    if not batch:
+        raise NotAllowedError(f"say which batch of {source.name} to run")
+    season = batch[:7]
+    if season[0].isdigit():
+        if season_label(int(season[:4])) != season or season > LAST_SEASON:
+            raise NotAllowedError(f"there is no season {season} yet")
+        if season < source.first_season:
+            raise NotAllowedError(f"{source.name} has nothing before {source.first_season}")
+
+
+def _judge(job: Job, parsed: Mapping[str, list[Row]], out: Outcome, accept_shrink: bool, rule: Rule) -> None:
+    """Check everything, then publish everything or nothing."""
+    source, lake = job.source, job.lake
+    if set(parsed) != set(source.tables):
+        raise ValueError(f"{source.name} promised {source.tables} but returned {tuple(parsed)}")
+    good: dict[str, list[Row]] = {}
+    rejected: dict[str, list[Row]] = {}
+    for name, rows in parsed.items():
+        table = TABLES[name]
+        checked = check_rows(table, rows, _refs(table, lake, parsed))
+        good[name], rejected[name] = checked.good, checked.rejected
+        out.rejected[name] = dict(Counter(why for r in checked.rejected for why in r["why"]).most_common(10))
+        out.checks += _table_checks(table, checked, job, accept_shrink)
+    if all(c.ok for c in out.checks):
+        out.checks += source.checks(job, good)
+    out.skipped = dict(job.skipped)
     if failed := [c.name for c in out.checks if not c.ok]:
         out.code, out.message = CHECK_FAILED, f"nothing published; failed: {', '.join(failed)}"
-        return out
+        lake.set_aside(source.name, job.batch, rejected)
+        return
     about = {
         "built_at": now(),
         "code": code_version(source),
         "inputs": job.inputs,
         "parents": job.used,
         "skipped": out.skipped,
+        "rejected": out.rejected,
         "terms": rule.terms_url,
         "checks": [asdict(c) for c in out.checks],
     }
-    for name, rows in good.items():
-        lake.publish(TABLES[name], source.name, batch, rows, {**about, "rejected": out.rejected.get(name, {})})
-        out.published[name] = len(rows)
-    return out
-
-
-def _check_tables(job: Job, parsed: Mapping[str, list[Row]], out: Outcome, accept_shrink: bool) -> dict[str, list[Row]]:
-    source, good = job.source, {}
-    if set(parsed) != set(source.tables):
-        raise ValueError(f"{source.name} promised {source.tables} but returned {tuple(parsed)}")
-    for name, rows in parsed.items():
-        table = TABLES[name]
-        checked = check_rows(table, rows, _refs(table, job.lake, parsed))
-        job.lake.set_aside(name, source.name, job.batch, checked.rejected)
-        good[name] = checked.good
-        out.rejected[name] = dict(Counter(why for r in checked.rejected for why in r["why"]).most_common(10))
-        out.checks += _table_checks(table, checked, job, accept_shrink)
-    return good
+    lake.publish(source.name, job.batch, good, about, rejected)
+    lake.set_aside(source.name, job.batch, {})
+    out.published = {name: len(rows) for name, rows in good.items()}
 
 
 def _refs(table: Table, lake: Lake, parsed: Mapping[str, list[Row]]) -> dict[str, set[Any]]:
@@ -133,8 +159,22 @@ def _table_checks(table: Table, checked: contracts.Checked, job: Job, accept_shr
         ),
         Check(f"{table.name}: no duplicates", checked.duplicates == 0, f"{checked.duplicates:,} repeated keys"),
     ]
-    before = job.lake.manifest(table.name, job.source.name, job.batch)
+    before = job.lake.published(table.name, job.source.name, job.batch)
     if before and not accept_shrink:
-        floor = before["rows"] * (1 - MAX_SHRINK)
-        checks.append(Check(f"{table.name}: not shrunk", kept >= floor, f"{kept:,} rows, was {before['rows']:,}"))
+        was = before[0]["tables"][table.name]["rows"]
+        checks.append(Check(f"{table.name}: not shrunk", kept >= was * (1 - MAX_SHRINK), f"{kept:,} rows, was {was:,}"))
+    if not table.split_by_season:
+        checks.append(_not_elsewhere(table, checked.good, job))
     return checks
+
+
+def _not_elsewhere(table: Table, rows: list[Row], job: Job) -> Check:
+    """No other batch or source has published a row with the same key."""
+    mine = {tuple(r[k] for k in table.key) for r in rows}
+    twice = sum(
+        tuple(r[k] for k in table.key) in mine
+        for m in job.lake.published(table.name)
+        if (m["source"], m["batch"]) != (job.source.name, job.batch)
+        for r in job.lake.rows(table.name, source=m["source"], batch=m["batch"])
+    )
+    return Check(f"{table.name}: not in another batch", twice == 0, f"{twice:,} already published elsewhere")

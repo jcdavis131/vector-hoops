@@ -3,8 +3,7 @@
 A source may only publish into a table declared here. Each table says what one
 row is (`grain`), which columns identify it (`key`), and which column says when
 the row became public knowledge (`known_at`). `known_at` is what lets a later
-training job use only what was known at the time. A table without one must say
-why in `timeless`.
+training job use only what was known at the time.
 """
 
 from __future__ import annotations
@@ -70,6 +69,9 @@ class Column:
         return None
 
 
+DATE = Column("date")
+
+
 @dataclass(frozen=True)
 class Table:
     name: str
@@ -77,16 +79,19 @@ class Table:
     grain: str
     key: tuple[str, ...]
     columns: Mapping[str, Column]
-    known_at: str | None = None
-    timeless: str = ""  # why there is no known_at
+    known_at: str  # the date column that says when the row became public
     max_rejected: float = 0.01  # share of rows that may be set aside before the batch fails
 
     def __post_init__(self) -> None:
-        named = [*self.key, *([self.known_at] if self.known_at else [])]
-        if unknown := [c for c in named if c not in self.columns]:
+        if unknown := [c for c in (*self.key, self.known_at) if c not in self.columns]:
             raise ValueError(f"{self.name}: {unknown} are not columns")
-        if bool(self.known_at) == bool(self.timeless):
-            raise ValueError(f"{self.name}: give either known_at or the reason it is timeless")
+        if self.columns[self.known_at] != DATE:
+            raise ValueError(f"{self.name}: {self.known_at} must be a required date")
+
+    @property
+    def split_by_season(self) -> bool:
+        """Rows of two seasons can never share a key."""
+        return bool({"game_id", "season"} & set(self.key))
 
 
 @dataclass
@@ -130,7 +135,8 @@ PLAYER = Column("int", low=1)
 TEAM = Column("int", low=1610612737, high=1610612766)
 GAME = Column("str", pattern=GAME_ID, ref="games.game_id")
 SEASON_COL = Column("str", pattern=SEASON)
-DATE = Column("date")
+SEASON_TYPE = Column("str", allowed=SEASON_TYPES)
+TOTAL = Column("int", low=0)
 COUNT = Column("int", low=0, high=400)
 OPT_COUNT = Column("int", required=False, low=0, high=400)
 TEXT = Column("str")
@@ -151,7 +157,7 @@ _TABLES = (
         {
             "game_id": Column("str", pattern=GAME_ID),
             "season": SEASON_COL,
-            "season_type": Column("str", allowed=SEASON_TYPES),
+            "season_type": SEASON_TYPE,
             "game_date": DATE,
             "home_team_id": TEAM,
             "away_team_id": TEAM,
@@ -165,8 +171,14 @@ _TABLES = (
         "tabular",
         "one team in one season",
         ("team_id", "season"),
-        {"team_id": TEAM, "season": SEASON_COL, "abbreviation": Column("str", pattern="[A-Z]{3}"), "name": TEXT},
-        timeless="a team's id, name and abbreviation, fixed before the season starts",
+        {
+            "team_id": TEAM,
+            "season": SEASON_COL,
+            "abbreviation": Column("str", pattern="[A-Z]{3}"),
+            "name": TEXT,
+            "known_at": DATE,  # 1 July, when the league year begins
+        },
+        known_at="known_at",
     ),
     Table(
         "roster_spots",
@@ -214,6 +226,34 @@ _TABLES = (
         ("game_id", "team_id"),
         {"game_id": GAME, "team_id": TEAM, "game_date": DATE, "is_home": Column("bool"), **BOX},
         known_at="game_date",
+    ),
+    Table(
+        "player_season_totals",
+        "tabular",
+        "one player's totals in one part of one season, for all his teams",
+        ("player_id", "season", "season_type"),
+        {
+            "player_id": PLAYER,
+            "season": SEASON_COL,
+            "season_type": SEASON_TYPE,
+            **dict.fromkeys(("games", "started", "seconds", *BOX), TOTAL),
+            "known_at": DATE,
+        },
+        known_at="known_at",
+    ),
+    Table(
+        "team_season_totals",
+        "tabular",
+        "one team's totals in one part of one season",
+        ("team_id", "season", "season_type"),
+        {
+            "team_id": TEAM,
+            "season": SEASON_COL,
+            "season_type": SEASON_TYPE,
+            **dict.fromkeys(("games", "wins", *BOX, "opp_pts"), TOTAL),
+            "known_at": DATE,
+        },
+        known_at="known_at",
     ),
     Table(
         "stints",
@@ -284,6 +324,7 @@ _TABLES = (
             "value": Column("int", allowed=(2, 3)),
             "made": Column("bool"),
             **{f"{side}_{i}": Column("int", required=False, low=1) for side in ("off", "def") for i in range(1, 6)},
+            "lineup_ok": Column("bool", required=False),  # do the ten agree with `stints`? None: no stints
         },
         known_at="game_date",
     ),
@@ -306,19 +347,21 @@ _TABLES = (
                 "str", allowed=("wikidata", "enwiki", "commons_image", "espn", "bbref", "birth_date", "label")
             ),
             "external_id": TEXT,
+            "known_at": DATE,  # the day it was looked up: having a link tells who made the league
         },
-        timeless="identifiers and birth dates, fixed for life",
+        known_at="known_at",
     ),
     Table(
         "documents",
         "text",
-        "one text about one player as it read on one date",
+        "one text about one player or one team as it read on one date",
         ("doc_id",),
         {
             "doc_id": TEXT,
-            "player_id": PLAYER,
+            "player_id": Column("int", required=False, low=1),
+            "team_id": Column("int", required=False, low=TEAM.low, high=TEAM.high),
             "season": SEASON_COL,
-            "kind": Column("str", allowed=("biography",)),
+            "kind": Column("str", allowed=("biography", "team")),
             "title": TEXT,
             "text": Column("str"),
             "chars": Column("int", low=80, high=400_000),

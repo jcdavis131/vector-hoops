@@ -2,10 +2,12 @@
 
 `stints` is the feed cleaned. `pair_games` is worked out here: the feed gives
 the team's scoring margin over every stint, and stints overlap, so the running
-margin at every substitution can be solved exactly. A pair's margin is then the
-change over the time both were on. When players are swapped between two free
-throws, the clock reads the same before and after, and the stints contradict
-each other. Those team-games keep their exact times and have no margins.
+margin at every substitution can be solved. A pair's margin is then the change
+over the time both were on. When players are swapped between two free throws,
+the clock reads the same before and after, so a point can land on the wrong
+five. It shows in stints that contradict each other or a player's total that
+differs from his box-score plus-minus. Those team-games keep their exact times
+and have no pair margins.
 """
 
 from __future__ import annotations
@@ -59,9 +61,16 @@ def parse(job: Job) -> dict[str, list[Row]]:
         }
         stints.append(stint)
         by_team[stint["game_id"], stint["team_id"]].append(stint)
+    box = {(p["game_id"], p["player_id"]): p["plus_minus"] for p in job.rows("player_games")}
     pairs: list[Row] = []
     for team_stints in by_team.values():
-        pairs += pair_rows(team_stints, running_margin(team_stints))
+        margin = running_margin(team_stints)
+        if margin is None:
+            job.skip("pair margins of a team-game whose stints contradict each other")
+        elif not matches_box(team_stints, box):
+            job.skip("pair margins of a team-game that differs from the box score")
+            margin = None
+        pairs += pair_rows(team_stints, margin)
     return {"stints": stints, "pair_games": pairs}
 
 
@@ -88,6 +97,14 @@ def running_margin(stints: Iterable[Row]) -> dict[float, int] | None:
             elif margin[there] != value:
                 return None
     return margin if len(margin) == len(links) else None
+
+
+def matches_box(stints: Iterable[Row], box: Mapping[tuple[str, int], int | None]) -> bool:
+    """Does every player's margin over his stints equal his plus-minus? A game without a box score passes."""
+    total: dict[tuple[str, int], int] = defaultdict(int)
+    for s in stints:
+        total[s["game_id"], s["player_id"]] += s["margin"]
+    return all(box.get(k) in (None, v) for k, v in total.items())
 
 
 def merge(spans: Iterable[Span]) -> list[Span]:
@@ -176,4 +193,5 @@ SOURCE = Source(
     parse,
     checks,
     needs=("games", "player_games"),
+    first_season="2015-16",
 )

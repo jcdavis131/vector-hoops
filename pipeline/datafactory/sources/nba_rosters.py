@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
+
+from seasons import is_final, season_end_year
 
 from datafactory.releases import number, season_csv
 from datafactory.source import Check, Job, Source, share_check
@@ -37,11 +40,20 @@ def birth_date(text: str) -> str | None:
     return dt.datetime.strptime(text, "%b %d, %Y").date().isoformat() if text else None
 
 
+def acquired_on(text: str | None) -> str:
+    """ "Traded from LAC on 02/04/26" is 2026-02-04. Blank when no date is given."""
+    found = re.search(r"(\d\d)/(\d\d)/(\d\d)$", text or "")
+    return dt.datetime.strptime(found.group(0), "%m/%d/%y").date().isoformat() if found else ""
+
+
 def parse(job: Job) -> dict[str, list[Row]]:
-    # The feed gives the roster as the season closed, so that is when it was known.
-    season_end = max(g["game_date"] for g in job.rows("games"))
+    feed = season_csv(job, "nba_stats_rosters", "rosters_{year}.csv", COLUMNS)
+    # The feed gives one roster: as the season closed or, before that, as of the download.
+    known_at = max(g["game_date"] for g in job.rows("games"))
+    if not is_final(job.batch):
+        known_at = max(known_at, job.fetched_on(f"rosters_{season_end_year(job.batch)}.csv"))
     rows = []
-    for r in season_csv(job, "nba_stats_rosters", "rosters_{year}.csv", COLUMNS):
+    for r in feed:
         rows.append(
             {
                 "player_id": int(r["player_id"]),
@@ -55,7 +67,7 @@ def parse(job: Job) -> dict[str, list[Row]]:
                 "years_in_nba": 0 if r["exp"] == "R" else number(r["exp"]),
                 "school": r["school"] or None,
                 "how_acquired": r["how_acquired"] or None,
-                "known_at": season_end,
+                "known_at": known_at,
             }
         )
     return {"roster_spots": rows}
@@ -72,6 +84,20 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
         # The 2025-26 file lacks two teams, so a gap is reported and only a large one fails.
         Check("teams with a roster", len(missing) <= 3, f"{len(teams) - len(missing)} of {len(teams)}{absent}"),
         share_check("birth dates give a plausible age", adult, len(rows), 0.97),
+        share_check(
+            "height and weight are given", sum(bool(r["height_in"] and r["weight_lb"]) for r in rows), len(rows), 0.95
+        ),
+        Check(
+            "heights differ",
+            len({r["height_in"] for r in rows}) >= 10,
+            f"{len({r['height_in'] for r in rows})} heights",
+        ),
+        share_check(
+            "nobody joined after the roster was known",
+            sum(acquired_on(r["how_acquired"]) <= r["known_at"] for r in rows),
+            len(rows),
+            1.0,
+        ),
     ]
 
 

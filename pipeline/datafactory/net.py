@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import random
+import ssl
 import time
 import urllib.error
 import urllib.parse
@@ -31,18 +32,26 @@ def user_agent() -> str:
     return f"hoops-data-factory/1.0 ({contact or 'non-commercial research'}; python-urllib)"
 
 
+class _HttpsOnly(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> Any:
+        if urllib.parse.urlsplit(newurl).scheme != "https":
+            raise FetchError(f"{req.full_url} redirects to {newurl}: only https is allowed")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 class Client:
     def __init__(
         self,
         max_bytes: int,
         *,
-        opener: Callable[..., Any] = urllib.request.urlopen,
+        opener: Callable[..., Any] | None = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        self.left = max_bytes  # what this run may still download
+        self.left = max_bytes  # what this batch may still download
         self.requests = 0
-        self._open, self._sleep, self._clock = opener, sleep, clock
+        self._open = opener or urllib.request.build_opener(_HttpsOnly).open
+        self._sleep, self._clock = sleep, clock
         self._ready: dict[str, float] = {}  # when each host may be asked again
 
     def get(self, url: str, params: dict[str, Any] | None = None) -> bytes:
@@ -66,7 +75,7 @@ class Client:
                     raise FetchError(f"{url}: HTTP {e.code}") from e
                 problem, wait = f"HTTP {e.code}", _retry_after(e)
             except Exception as e:
-                if not is_network_error(e):
+                if not (is_network_error(e) or isinstance(e, ssl.SSLError)):
                     raise
                 problem, wait = f"{type(e).__name__}: {e}", None
             finally:
@@ -82,7 +91,7 @@ class Client:
         while chunk := response.read(1 << 16):
             self.left -= len(chunk)
             if self.left < 0:
-                raise FetchError(f"{url}: this run's download limit was reached; nothing was kept")
+                raise FetchError(f"{url}: this batch's download limit was reached; nothing was kept")
             chunks.append(chunk)
         data = b"".join(chunks)
         promised = response.headers.get("Content-Length")

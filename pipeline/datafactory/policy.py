@@ -2,7 +2,7 @@
 
 planned   known about, no pipeline yet
 pilot     may fetch the listed batches, up to a size limit
-approved  may fetch any batch, up to a size limit per run
+approved  may fetch any batch, up to a size limit for each
 blocked   may not run; `why` says what is in the way
 """
 

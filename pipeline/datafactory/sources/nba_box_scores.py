@@ -30,9 +30,9 @@ ADDED_UP = tuple(c for c in BOX if c != "tov")  # team turnovers are charged to 
 
 
 def clock_seconds(text: str) -> int:
-    """ "45:15" is 2715. A player who did not play has a blank."""
+    """ "45:15" is 2715."""
     minutes, _, seconds = text.partition(":")
-    return int(float(minutes or 0)) * 60 + int(float(seconds or 0))
+    return int(float(minutes)) * 60 + int(float(seconds or 0))
 
 
 def parse(job: Job) -> dict[str, list[Row]]:
@@ -46,8 +46,7 @@ def parse(job: Job) -> dict[str, list[Row]]:
     ):
         if not known_game(job, games, r["game_id"]):
             continue
-        seconds = clock_seconds(r["minutes"])
-        if not seconds:
+        if not r["minutes"]:
             job.skip("player did not play")
             continue
         players.append(
@@ -58,7 +57,7 @@ def parse(job: Job) -> dict[str, list[Row]]:
                 "game_date": dates.get(r["game_id"]),
                 "name": f"{r['first_name']} {r['family_name']}".strip(),
                 "started": bool(r["position"]),
-                "seconds": seconds,
+                "seconds": clock_seconds(r["minutes"]),
                 **{ours: number(r[theirs]) for ours, theirs in THEIR_NAME.items()},
                 "plus_minus": number(r["plus_minus_points"]),
             }
@@ -78,14 +77,18 @@ def parse(job: Job) -> dict[str, list[Row]]:
 
 
 def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
-    summed: dict[tuple[str, int], dict[str, int]] = defaultdict(lambda: dict.fromkeys((*BOX, "seconds", "starters"), 0))
+    summed: dict[tuple[str, int], dict[str, int]] = defaultdict(
+        lambda: dict.fromkeys((*BOX, "seconds", "starters", "plus_minus"), 0)
+    )
     for p in tables["player_games"]:
         total = summed[p["game_id"], p["team_id"]]
         for c in (*BOX, "seconds"):
             total[c] += p[c]
         total["starters"] += p["started"]
-    final = {}
+        total["plus_minus"] += p["plus_minus"] or 0
+    final, home = {}, set()
     for g in job.rows("games"):
+        home.add((g["game_id"], g["home_team_id"]))
         final[g["game_id"], g["home_team_id"]] = g["home_pts"]
         final[g["game_id"], g["away_team_id"]] = g["away_pts"]
     teams = tables["team_games"]
@@ -96,12 +99,25 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
     counted = {k for k in final if not k[0].startswith("001")}  # preseason boxes are often missing
     found = counted & {(t["game_id"], t["team_id"]) for t in teams}
     five = sum(s["starters"] == 5 for s in summed.values())
+    side = sum(t["is_home"] == ((t["game_id"], t["team_id"]) in home) for t in teams)
+    margin = defaultdict(int)
+    for t in teams:
+        for k, sign in ((t["team_id"], 1), (None, -1)):
+            margin[t["game_id"], k] += sign * t["pts"]
+    level = sum(
+        summed[t["game_id"], t["team_id"]]["plus_minus"] == 5 * (2 * t["pts"] + margin[t["game_id"], None])
+        for t in teams
+    )
+    lost = sum(0 < summed[t["game_id"], t["team_id"]]["tov"] <= t["tov"] for t in teams)
     return [
         Check("both teams in every game after preseason", found == counted, f"{len(found):,} of {len(counted):,}"),
         share_check("team points equal the final score", score, len(teams), 0.999),
         share_check("players add up to the team", same, len(teams), 0.995),
         share_check("points equal shots made", made, len(tables["player_games"]), 0.9999),
         share_check("minutes fill the game", whole, len(summed), 0.98),
+        share_check("home and away as in the schedule", side, len(teams), 1.0),
+        share_check("plus-minus adds up to five times the margin", level, len(teams), 0.98),
+        share_check("player turnovers fit within the team's", lost, len(teams), 0.99),
         share_check("five starters", five, len(summed), 0.99),
     ]
 

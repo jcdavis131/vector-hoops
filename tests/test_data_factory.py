@@ -13,6 +13,7 @@ import random
 import re
 import sys
 import urllib.error
+import urllib.request
 from email.message import Message
 from pathlib import Path
 
@@ -22,16 +23,29 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pipeline"))
 
 import data_factory  # noqa: E402
-from datafactory import net, scaffold  # noqa: E402
-from datafactory import source as source_module
+from datafactory import lake as lake_module  # noqa: E402
+from datafactory import (  # noqa: E402
+    net,
+    scaffold,
+    wikipedia,  # noqa: E402
+)
+from datafactory import source as source_module  # noqa: E402
 from datafactory.compile import compile_lake  # noqa: E402
 from datafactory.contracts import TABLES, Column, Table, check_rows  # noqa: E402
-from datafactory.lake import Lake  # noqa: E402
+from datafactory.lake import Lake, LakeError  # noqa: E402
 from datafactory.policy import NotAllowedError, Rule, load_policy  # noqa: E402
 from datafactory.releases import API, flag, number, season_csv, whole_game  # noqa: E402
-from datafactory.runner import CHECK_FAILED, FETCH_FAILED, NOT_ALLOWED, OK, run_batch  # noqa: E402
+from datafactory.runner import (  # noqa: E402
+    BROKEN,
+    CHECK_FAILED,
+    FETCH_FAILED,
+    NOT_ALLOWED,
+    OK,
+    code_version,
+    run_batch,
+)
 from datafactory.source import Check, Job, Source, load_sources, share_check  # noqa: E402
-from datafactory.sources import nba_box_scores, nba_rosters, nba_rotations, wikipedia_bios  # noqa: E402
+from datafactory.sources import nba_box_scores, nba_rosters, nba_rotations, nba_shots, wikipedia_bios  # noqa: E402
 from datafactory.wikitext import plain  # noqa: E402
 from ingest import BlockedError, FetchError  # noqa: E402
 
@@ -55,6 +69,14 @@ def game(n: int = 1, date: str = "2025-10-21") -> dict:
 @pytest.fixture
 def lake(tmp_path):
     return Lake(tmp_path / "lake")
+
+
+def publish(lake: Lake, rows: list[dict], source: str = "s") -> dict:
+    return lake.publish(source, SEASON, {"games": rows}, {"code": "old", "parents": {}})
+
+
+def games_file(lake: Lake, manifest: dict) -> Path:
+    return lake.manifest_path(manifest["source"], SEASON).with_suffix("") / manifest["tables"]["games"]["file"]
 
 
 def rule(**kw) -> Rule:
@@ -114,14 +136,10 @@ def test_a_reference_to_a_missing_parent_is_rejected():
     assert check_rows(TABLES["team_games"], [row], {}).rejected[0]["why"] == ["game_id: not in games.game_id"]
 
 
-def test_every_table_says_when_its_rows_were_known_or_why_not():
-    for table in TABLES.values():
-        assert bool(table.known_at) != bool(table.timeless)
-        if table.known_at:
-            assert table.columns[table.known_at].type == "date"
-            assert table.columns[table.known_at].required
-    with pytest.raises(ValueError, match="known_at"):
-        Table("t", "x", "x", ("a",), {"a": Column("int")})
+def test_every_table_must_say_when_its_rows_were_known():
+    for column in (Column("int"), Column("date", required=False)):
+        with pytest.raises(ValueError, match="required date"):
+            Table("t", "x", "x", ("a",), {"a": column}, known_at="a")
 
 
 # --- storage ------------------------------------------------------------------
@@ -129,18 +147,62 @@ def test_every_table_says_when_its_rows_were_known_or_why_not():
 
 def test_the_same_rows_in_any_order_give_the_same_file(lake):
     rows = [game(n) for n in range(1, 6)]
-    one = lake.publish(TABLES["games"], "s", SEASON, rows, {})
-    two = lake.publish(TABLES["games"], "s", SEASON, rows[::-1], {})
-    assert one["sha256"] == two["sha256"]
+    one, two = (publish(lake, some)["tables"]["games"] for some in (rows, rows[::-1]))
+    assert one == two
     assert (one["known_from"], one["rows"]) == ("2025-10-21", 5)
 
 
 def test_an_edited_clean_file_is_an_error_not_data(lake):
-    lake.publish(TABLES["games"], "s", SEASON, [game()], {})
-    path = lake.clean_path("games", "s", SEASON)
+    path = games_file(lake, publish(lake, [game()]))
     path.write_text(path.read_text(encoding="utf-8").replace("125", "126"), encoding="utf-8")
-    with pytest.raises(RuntimeError, match="does not match"):
+    with pytest.raises(LakeError, match="does not match"):
         list(lake.rows("games"))
+    path.unlink()
+    with pytest.raises(LakeError, match="does not match"):
+        list(lake.rows("games"))
+
+
+def test_a_damaged_manifest_is_an_error_not_a_first_run(lake):
+    publish(lake, [game(n) for n in range(1, 101)])
+    path = lake.manifest_path("s", SEASON)
+    path.write_text('{"tables": ', encoding="utf-8")
+    assert run_batch(games_source([game()]), SEASON, lake, rule(), offline=True).code == BROKEN
+    assert path.read_text(encoding="utf-8") == '{"tables": '
+
+
+@pytest.mark.parametrize("fails_at", [1, 2, 3])
+def test_a_crash_while_publishing_leaves_all_of_the_old_batch(lake, monkeypatch, fails_at):
+    team = {"team_id": HOME, "season": SEASON, "abbreviation": "OKC", "name": "Old", "known_at": "2025-07-01"}
+    lake.publish("s", SEASON, {"games": [game()], "team_seasons": [team]}, {})
+    calls = []
+
+    def crash(real):
+        def write(*args, **kw):
+            calls.append(1)
+            if len(calls) == fails_at:
+                raise PermissionError("held open")
+            return real(*args, **kw)
+
+        return write
+
+    for name in ("atomic_write_bytes", "atomic_write_json"):
+        monkeypatch.setattr(lake_module, name, crash(getattr(lake_module, name)))
+    with pytest.raises(PermissionError):
+        lake.publish("s", SEASON, {"games": [game(2)], "team_seasons": [{**team, "name": "New"}]}, {})
+    assert [g["game_id"] for g in lake.rows("games")] == ["0022500001"]
+    assert [t["name"] for t in lake.rows("team_seasons")] == ["Old"]
+
+
+def test_old_files_go_once_new_ones_are_published(lake):
+    old, new = (games_file(lake, publish(lake, [game(n)])) for n in (1, 2))
+    assert (old.exists(), new.exists()) == (False, True)
+
+
+def test_two_runs_cannot_write_at_once(lake):
+    with lake.only_me(), pytest.raises(LakeError, match="another run"), Lake(lake.root).only_me():
+        pass
+    with lake.only_me():
+        pass
 
 
 def test_raw_files_stay_inside_the_lake(lake):
@@ -157,7 +219,9 @@ def test_a_receipt_only_counts_for_the_bytes_it_describes(lake):
 
 
 def test_known_before_leaves_out_the_cutoff_day_itself(lake):
-    lake.publish(TABLES["games"], "s", SEASON, [game(1, "2025-10-21"), game(2, "2025-10-22")], {})
+    with pytest.raises(LakeError, match="never been published"):
+        lake.known_before("games", "2025-10-22")
+    publish(lake, [game(1, "2025-10-21"), game(2, "2025-10-22")])
     assert [g["game_id"] for g in lake.known_before("games", "2025-10-22")] == ["0022500001"]
     with pytest.raises(ValueError):
         lake.known_before("games", "October")
@@ -232,6 +296,21 @@ def test_only_https_is_allowed():
         c.get("file:///etc/passwd")
 
 
+def test_a_redirect_may_not_leave_https():
+    handler = net._HttpsOnly()
+    request = urllib.request.Request("https://x/a")
+    with pytest.raises(FetchError, match="only https"):
+        handler.redirect_request(request, None, 302, "", {}, "http://x/b")
+    assert handler.redirect_request(request, None, 302, "", {}, "https://y/b").full_url == "https://y/b"
+
+
+def test_a_host_is_given_time_between_requests():
+    c, waits = client(Reply(b"a"), Reply(b"b"))
+    c.get("https://x/a")
+    c.get("https://x/b")
+    assert waits == [0.0, net.PAUSE_S]
+
+
 def test_the_client_never_poses_as_a_browser(monkeypatch):
     monkeypatch.delenv(net.CONTACT_ENV, raising=False)
     assert "Mozilla" not in net.user_agent()
@@ -285,8 +364,8 @@ def test_sources_run_after_the_ones_they_read():
 def test_a_good_batch_is_published_with_its_checks(lake):
     out = run_batch(games_source([game()]), SEASON, lake, rule(), offline=True)
     assert (out.code, out.published) == (OK, {"games": 1})
-    manifest = lake.manifest("games", "s", SEASON)
-    assert manifest["rows"] == 1
+    manifest = lake.manifest("s", SEASON)
+    assert (manifest["tables"]["games"]["rows"], manifest["code"]) == (1, code_version(games_source([])))
     assert all(c["ok"] for c in manifest["checks"])
 
 
@@ -326,6 +405,85 @@ def test_a_source_without_permission_never_gets_to_fetch(lake):
 def test_a_failed_fetch_is_reported_as_one(lake):
     s = Source("s", "S", ("games",), lambda job: job.fetch("a", "https://x/a"), None)
     assert run_batch(s, SEASON, lake, rule(), offline=True).code == FETCH_FAILED
+
+
+def test_a_file_the_parser_cannot_read_fails_its_batch_and_not_the_run(lake):
+    s = Source("s", "S", ("games",), lambda job: {"games": [{}["game_id"]]}, None)
+    out = run_batch(s, SEASON, lake, rule(), offline=True)
+    assert (out.code, out.published) == (BROKEN, {})
+    assert "KeyError" in out.message
+
+
+def test_a_season_before_the_first_is_refused_by_name(lake):
+    s = Source("s", "S", ("games",), None, None, first_season="2015-16")
+    out = run_batch(s, "2014-15", lake, rule(batches=("2014-15",)), offline=True)
+    assert (out.code, out.message) == (NOT_ALLOWED, "s has nothing before 2015-16")
+    out = run_batch(s, "2025-27", lake, rule(batches=("2025-27",)), offline=True)
+    assert (out.code, out.message) == (NOT_ALLOWED, "there is no season 2025-27 yet")
+
+
+def test_one_text_cannot_be_published_in_two_batches(lake):
+    doc = {c: "x" for c in ("doc_id", "title", "text", "licence")} | {
+        "url": "https://x/a",
+        "chars": 90,
+        "season": SEASON,
+    }
+    doc |= {"player_id": 7, "kind": "biography", "written_at": "2025-09-01", "known_at": "2025-09-30"}
+    s = Source("s", "S", ("documents",), lambda job: {"documents": [doc]}, lambda job, t: [])
+    allowed = rule(batches=("a", "b"))
+    assert run_batch(s, "a", lake, allowed, offline=True).code == OK
+    assert run_batch(s, "a", lake, allowed, offline=True).code == OK, "again in its own batch is fine"
+    assert run_batch(s, "b", lake, allowed, offline=True).code == CHECK_FAILED
+
+
+def test_a_saved_answer_is_not_used_for_another_question(lake):
+    c, _ = client(Reply(b"one"), Reply(b"two"))
+    job = Job(games_source([]), "all", lake, c)
+    ask = [job.fetch("a", "https://x/a", {"q": q}) for q in (1, 1, 2)]
+    assert (ask, c.requests) == ([b"one", b"one", b"two"], 2)
+
+
+def test_a_refused_reply_is_not_kept_and_the_next_run_asks_again(lake):
+    c, _ = client(Reply(b'{"error": {"code": "maxlag"}}'), Reply(b"{}"))
+    job = Job(games_source([]), "all", lake, c)
+    with pytest.raises(FetchError, match="maxlag"):
+        job.fetch("a", "https://x/a", refuse=wikipedia.api_error)
+    assert job.fetch("a", "https://x/a", refuse=wikipedia.api_error) == b"{}"
+
+
+def test_a_download_with_the_wrong_checksum_leaves_the_good_file(lake):
+    good = hashlib.sha256(b"good").hexdigest()
+    c, _ = client(Reply(b"good"), Reply(b"garbage"))
+    Job(games_source([]), SEASON, lake, c).fetch("a", "https://x/a", sha256=good)
+    with pytest.raises(FetchError, match="checksum"):
+        Job(games_source([]), SEASON, lake, c, refresh=True).fetch("a", "https://x/a", sha256=good)
+    assert Job(games_source([]), SEASON, lake, None).fetch("a", "https://x/a", sha256=good) == b"good"
+
+
+def test_old_answers_are_asked_for_again(lake):
+    c, _ = client(Reply(b"one"), Reply(b"two"), Reply(b"three"))
+    job = Job(games_source([]), "all", lake, c)
+    ages = [job.fetch("a", "https://x/a", max_age_h=h) for h in (1, 1, -1)]
+    assert ages == [b"one", b"one", b"two"]
+    job.refresh = True
+    assert job.fetch("a", "https://x/a", max_age_h=1) == b"three"
+
+
+def test_a_missing_parent_is_named(lake):
+    s = Source("s", "S", ("games",), None, None, needs=("stints",))
+    job = Job(s, SEASON, lake, None)
+    assert job.rows("stints", optional=True) == []
+    with pytest.raises(FetchError, match="stints 2025-26 is not published yet"):
+        job.rows("stints")
+
+
+def test_rows_a_failed_run_rejects_are_kept_apart(lake):
+    bad = {**game(2), "home_pts": -1}
+    run_batch(games_source([game(n) for n in range(10, 210)] + [bad]), SEASON, lake, rule(), offline=True)
+    kept = lake.manifest("s", SEASON)["set_aside"]["games"]
+    run_batch(games_source([bad]), SEASON, lake, rule(), offline=True)
+    assert lake.manifest("s", SEASON)["set_aside"]["games"] == kept
+    assert "below 0" in (lake.root / "failed" / "s" / SEASON / "games.jsonl").read_text(encoding="utf-8")
 
 
 def test_a_source_must_declare_what_it_reads(lake):
@@ -386,7 +544,8 @@ def test_a_whole_game_is_48_minutes_plus_overtimes():
 
 def test_box_score_and_roster_formats():
     assert nba_box_scores.clock_seconds("45:15") == 2715
-    assert nba_box_scores.clock_seconds("") == 0
+    assert nba_rosters.acquired_on("Traded from LAC on 02/04/26") == "2026-02-04"
+    assert nba_rosters.acquired_on("Draft Rights Trade") == nba_rosters.acquired_on(None) == ""
     assert (nba_rosters.inches("6-11"), nba_rosters.inches("")) == (83, None)
     assert nba_rosters.birth_date("JUN 30, 2003") == "2003-06-30"
 
@@ -463,7 +622,29 @@ def test_wikitext_becomes_sentences():
         "[[Center (basketball)|center]].<ref name=a>no</ref><ref name=b/>\n[[File:a.jpg|thumb|with [[link]]]]\n"
         "== Early life ==\n* He was born.\n{| class=x\n| cell\n|}\n==References==\n{{reflist}} tail"
     )
-    assert plain(page) == "Al Horford (born June 3, 1986) is a Dominican center.\nEarly life\nHe was born."
+    assert plain(page) == "Al Horford (x; born June 3, 1986) is a Dominican center.\nEarly life\nHe was born."
+
+
+def test_a_section_of_numbers_goes_and_the_life_story_after_it_stays():
+    page = "A.\n== Career statistics ==\nB\n=== NBA ===\nC\n==Personal life==\nD\n==References==\nE"
+    assert plain(page) == "A.\nPersonal life\nD"
+
+
+@pytest.mark.parametrize(
+    ("template", "words"),
+    [
+        ("{{height|ft=6|in=2}}", "6 ft 2 in"),
+        ("{{convert|5|ft|11|in|m|2}}", "5 ft 11 in"),
+        ("{{cvt|223|lb}}", "223 lb"),
+        ("{{nbay|2019}}", "2019\N{EN DASH}20"),
+        ("{{nbay|1999|end}}", "2000"),
+        ("{{nowrap|[[Page|two words]]}}", "two words"),
+        ("{{ill|Florian|de}}", "Florian"),
+        ("{{citation needed|date=July 2025}}", ""),
+    ],
+)
+def test_a_template_inside_a_sentence_keeps_its_words(template, words):
+    assert plain(f"a {template} b") == " ".join(f"a {words} b".split())
 
 
 def test_biographies_ask_for_the_page_as_it_was_and_refuse_later_text(lake, monkeypatch):
@@ -478,8 +659,12 @@ def test_biographies_ask_for_the_page_as_it_was_and_refuse_later_text(lake, monk
             return {
                 "team_seasons": [{"team_id": HOME, "abbreviation": "OKC"}],
                 "player_games": [
-                    {"player_id": 7, "team_id": HOME, "name": "Al Horford"},
-                    {"player_id": 8, "team_id": AWAY, "name": "B C"},
+                    {"player_id": p, "team_id": t, "name": n, "game_date": d, "game_id": d}
+                    for p, t, n, d in (
+                        (7, HOME, "Al Horford", "2025-10-21"),
+                        (8, HOME, "Moved Here", "2026-02-07"),
+                        (8, AWAY, "Moved Here", "2025-10-21"),
+                    )
                 ],
                 "entity_links": [{"player_id": 7, "system": "enwiki", "external_id": "Al Horford"}],
             }[table]
@@ -495,8 +680,39 @@ def test_biographies_ask_for_the_page_as_it_was_and_refuse_later_text(lake, monk
     late = [{**row, "written_at": "2025-10-05"}]
     failed = {c.name for c in wikipedia_bios.checks(job, {"documents": late}) if not c.ok}
     assert "nothing written after the cut-off date" in failed
+    assert wikipedia_bios.first_played_for(job) == {7: "Al Horford"}, "one who moved here belongs to his first team"
     with pytest.raises(FetchError, match="has not started"):
         wikipedia_bios.parse(FakeJob(wikipedia_bios.SOURCE, "2098-99.OKC", lake, None))
+
+
+def test_a_surname_is_not_a_suffix_and_may_be_the_only_name():
+    names = ("Nene", "Tim Hardaway Jr.", "Karl-Anthony Towns", "Luc Mbah a Moute")
+    assert [wikipedia_bios.surname(n) for n in names] == ["nene", "hardaway", "towns", "moute"]
+
+
+def test_margins_must_agree_with_the_box_score():
+    stints, _ = fake_team_game(random.Random(2))
+    box = {}
+    for s in stints:
+        key = (s["game_id"], s["player_id"])
+        box[key] = box.get(key, 0) + s["margin"]
+    assert nba_rotations.matches_box(stints, box)
+    assert nba_rotations.matches_box(stints, {}), "a game without a box score has nothing to disagree with"
+    assert not nba_rotations.matches_box(stints, {**box, (stints[0]["game_id"], 1): box[stints[0]["game_id"], 1] + 1})
+
+
+def test_a_shot_knows_whether_its_ten_players_were_on_court():
+    on_court = {p: [(HOME if p < 7 else AWAY, 0.0, 720.0)] for p in (1, 2, 3, 4, 5, 7, 8, 9, 10, 11)}
+    on_court[6] = [(HOME, 720.0, 1440.0)]
+    shot = {"team_id": HOME, "player_id": 1, "period": 1, "clock_s": 300.0}
+    shot |= {f"off_{i}": i for i in range(1, 6)} | {f"def_{i}": i + 6 for i in range(1, 6)}
+    assert nba_shots.lineup_ok(shot, on_court) is True
+    assert nba_shots.lineup_ok({**shot, "off_5": 6}, on_court) is False, "he came on later"
+    assert nba_shots.lineup_ok({**shot, "off_5": 6, "clock_s": 0.5}, on_court) is True, "swapped within the second"
+    assert nba_shots.lineup_ok({**shot, "player_id": 7}, on_court) is False, "the shooter defends"
+    assert nba_shots.lineup_ok({**shot, "off_5": None}, on_court) is False
+    assert nba_shots.lineup_ok(shot, {}) is None
+    assert [nba_shots.game_second(*at) for at in ((1, 720), (4, 0), (5, 300), (6, 0))] == [0, 2880, 2880, 3480]
 
 
 # --- command line -------------------------------------------------------------
@@ -508,16 +724,42 @@ def test_the_command_line_reports_what_happened_in_its_exit_code(tmp_path, capsy
     assert data_factory.main([*folder, "run", "nba_schedule", SEASON, "--offline"]) == FETCH_FAILED
     assert data_factory.main([*folder, "run", "nba_schedule", "1996-97"]) == NOT_ALLOWED
     assert "needs approval" in capsys.readouterr().out
-    with pytest.raises(SystemExit):
-        data_factory.main([*folder, "run", "nba_schedule", "lately"])
-    Lake(tmp_path).publish(TABLES["games"], "nba_schedule", SEASON, [game()], {"code": "old"})
-    assert data_factory.main([*folder, "verify"]) == OK
-    Lake(tmp_path).clean_path("games", "nba_schedule", SEASON).write_text("{}\n", encoding="utf-8")
-    assert data_factory.main([*folder, "verify"]) == CHECK_FAILED
+    for wrong in (["run", "nba_schedule", "lately"], ["run", "nope"], ["run", "--bogus"]):
+        with pytest.raises(SystemExit) as stop:
+            data_factory.main([*folder, *wrong])
+        assert stop.value.code == data_factory.USAGE
+    with Lake(tmp_path).only_me():
+        assert data_factory.main([*folder, "compile"]) == BROKEN
+
+
+def test_a_batch_waits_when_its_parent_fails(tmp_path, capsys):
+    assert data_factory.main(["--lake", str(tmp_path), "run", "--offline"]) == FETCH_FAILED
+    assert "nba_box_scores 2025-26  not run, because nba_schedule 2025-26 did not pass" in capsys.readouterr().out
+    (record,) = (tmp_path / "runs").glob("*.json")
+    run = json.loads(record.read_text(encoding="utf-8"))
+    assert len(run["planned"]) == len(run["outcomes"]) > 10
+    assert run["finished_at"]
+
+
+def test_verify_names_damage_and_whatever_is_out_of_date(tmp_path, capsys):
+    lake, verify = Lake(tmp_path), ["--lake", str(tmp_path), "verify"]
+    about = {"code": code_version(load_sources()["nba_schedule"]), "parents": {}}
+    manifest = lake.publish("nba_schedule", SEASON, {"games": [game()]}, about)
+    assert data_factory.main(verify) == OK
+    child = {"code": code_version(load_sources()["nba_shots"]), "parents": {f"nba_schedule/{SEASON}/games": "before"}}
+    lake.publish("nba_shots", SEASON, {"games": [game(2)]}, child)
+    assert data_factory.main(verify) == CHECK_FAILED
+    assert "games changed since" in capsys.readouterr().out
+    lake.publish("nba_shots", SEASON, {"games": [game(2)]}, {**child, "code": "old"})
+    assert data_factory.main(verify) == CHECK_FAILED
+    assert "code changed since" in capsys.readouterr().out
+    games_file(lake, manifest).unlink()
+    assert data_factory.main(verify) == CHECK_FAILED
+    assert "does not match its manifest" in capsys.readouterr().out
 
 
 def test_compile_counts_what_is_known_of_each_team(lake, capsys):
-    lake.publish(TABLES["games"], "s", SEASON, [game(1), game(2)], {})
+    publish(lake, [game(1), game(2)])
     assert compile_lake(lake) == 0
     teams = [json.loads(x) for x in (lake.root / "compiled" / "teams.jsonl").read_text(encoding="utf-8").splitlines()]
     assert [(t["team_id"], t["rows"]["games"]) for t in teams] == [(AWAY, 2), (HOME, 2)]

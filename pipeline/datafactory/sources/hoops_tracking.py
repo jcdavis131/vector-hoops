@@ -8,6 +8,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ingest import FetchError
+from seasons import TRACKING_FIRST_SEASON, is_final
+
 from datafactory.source import Check, Job, Source, share_check
 
 if TYPE_CHECKING:
@@ -17,6 +20,8 @@ CACHE = Path(__file__).resolve().parents[2] / "cache"
 
 
 def parse(job: Job) -> dict[str, list[Row]]:
+    if not is_final(job.batch):  # the file does not say when it was made
+        raise FetchError(f"{job.batch} is not over, so its averages would change")
     season_end = max(g["game_date"] for g in job.rows("games") if g["season_type"] == "regular")
     data = json.loads(job.read_local(CACHE / f"tracking_{job.batch}.json"))
     rows = []
@@ -59,4 +64,5 @@ SOURCE = Source(
     parse,
     checks,
     needs=("games", "player_games"),
+    first_season=TRACKING_FIRST_SEASON,
 )

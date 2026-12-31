@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-from datafactory.releases import game_dates, known_game, number, season_csv
+from datafactory.releases import game_dates, known_game, number, season_csv, whole_game
 from datafactory.source import Check, Job, Source, share_check
 
 if TYPE_CHECKING:
@@ -45,7 +45,9 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
     margin = sum(
         abs(r["pts_on"] - r["opp_pts_on"] - p["plus_minus"]) <= 1 for r, p in both if p["plus_minus"] is not None
     )
+    whole = sum(whole_game(5 * 60 * (r["minutes_on"] + r["minutes_off"]), slack=5) for r in rows)
     return [
+        share_check("on plus off is a whole game", whole, len(rows), 0.99),
         share_check("on plus off equals the team's points", points, len(rows), 0.97),
         share_check("minutes match the box score", minutes, len(both), 0.97),
         share_check("margin on court matches box plus-minus", margin, len(both), 0.9),

@@ -15,9 +15,8 @@ from collections import defaultdict
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-from ingest import FetchError
-
 from datafactory.source import Check, Job, Source, share_check
+from datafactory.wikipedia import api_error
 
 if TYPE_CHECKING:
     from datafactory.contracts import Row
@@ -48,9 +47,9 @@ def parse(job: Job) -> dict[str, list[Row]]:
             "iiprop": "url|size|mime|sha1|timestamp|extmetadata",
             "iiextmetadatafilter": FIELDS,
         }
-        reply = json.loads(job.fetch(f"files-{start // PER_REQUEST:03}.json", URL, params, max_age_h=24 * 30))
-        if "error" in reply:
-            raise FetchError(f"Commons: {reply['error'].get('code')}")
+        reply = json.loads(
+            job.fetch(f"files-{start // PER_REQUEST:03}.json", URL, params, max_age_h=24 * 30, refuse=api_error)
+        )
         renamed = {n["to"]: n["from"] for n in reply["query"].get("normalized", [])}
         for page in reply["query"]["pages"]:
             if not page.get("imageinfo"):

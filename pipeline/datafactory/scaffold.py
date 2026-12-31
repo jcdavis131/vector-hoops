@@ -29,7 +29,8 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
 
 
 # Tables are declared in contracts.py; list the ones this source fills and reads.
-SOURCE = Source("NAME", "NAME", ("player_games",), parse, checks, needs=("games",))
+# One source fills a table, unless their keys can never meet.
+SOURCE = Source("NAME", "NAME", ("MY_TABLE",), parse, checks, needs=("games",))
 '''
 
 

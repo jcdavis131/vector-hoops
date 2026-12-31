@@ -8,7 +8,7 @@ from typing import Any
 from artifact_io import atomic_write_json
 
 from datafactory.contracts import TABLES, Row
-from datafactory.lake import Lake, now
+from datafactory.lake import Lake, now, write_rows
 
 
 def compile_lake(lake: Lake) -> int:
@@ -32,8 +32,8 @@ def compile_lake(lake: Lake) -> int:
     for player_id, player in players.items():
         player["links"] = {system: sorted(ids) for system, ids in linked.get(player_id, {}).items()}
     folder = lake.root / "compiled"
-    lake.write_rows(folder / "players.jsonl", [_line("player_id", i, p) for i, p in sorted(players.items())])
-    lake.write_rows(folder / "teams.jsonl", [_line("team_id", i, t) for i, t in sorted(teams.items())])
+    write_rows(folder / "players.jsonl", [_line("player_id", i, p) for i, p in sorted(players.items())])
+    write_rows(folder / "teams.jsonl", [_line("team_id", i, t) for i, t in sorted(teams.items())])
     report = coverage(players, teams, lake)
     atomic_write_json(folder / "coverage.json", report, indent=1)
     for name, share in report["players_with"].items():
@@ -44,14 +44,14 @@ def compile_lake(lake: Lake) -> int:
 def _count(name: str, row: Row, players: dict, teams: dict, season_of: dict[str, str]) -> None:
     season = row.get("season") or season_of.get(row.get("game_id"))
     for column in ("player_id", "player_a", "player_b"):
-        if column in row:
+        if row.get(column):
             player = players[row[column]]
             player["rows"][name] += 1
             if season:
                 player["seasons"].add(season)
             if name == "roster_spots" or (name == "player_games" and "name" not in player):
                 player["name"] = row["name"]
-    if "team_id" in row:
+    if row.get("team_id"):
         team = teams[row["team_id"]]
         team["rows"][name] += 1
         if name == "team_seasons":
@@ -74,7 +74,9 @@ def coverage(players: dict, teams: dict, lake: Lake) -> dict[str, Any]:
         "teams": len(teams),
         "players_with": {n: v / len(played) if played else 0.0 for n, v in has.items()},
         "tables": [
-            {k: m.get(k) for k in ("table", "source", "batch", "rows", "known_from", "known_to")}
+            {"table": name, "source": m["source"], "batch": m["batch"]}
+            | {k: entry[k] for k in ("rows", "known_from", "known_to")}
             for m in lake.manifests()
+            for name, entry in m["tables"].items()
         ],
     }

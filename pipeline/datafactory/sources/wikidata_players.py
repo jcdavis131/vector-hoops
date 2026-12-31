@@ -24,7 +24,8 @@ SELECT ?item ?itemLabel ?nba ?page ?image ?born WHERE {
   ?item wdt:P3647 ?nba .
   OPTIONAL { ?page schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> . }
   OPTIONAL { ?item wdt:P18 ?image . }
-  OPTIONAL { ?item p:P569/psv:P569 [ wikibase:timeValue ?born ; wikibase:timePrecision 11 ] . }
+  OPTIONAL { ?item p:P569 ?birth . ?birth a wikibase:BestRank ;
+             psv:P569 [ wikibase:timeValue ?born ; wikibase:timePrecision 11 ] . }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul" . }
 }
 """
@@ -47,15 +48,18 @@ def parse(job: Job) -> dict[str, list[Row]]:
                 elif field != "itemLabel":
                     value = last_part(value)
                 found[r["nba"]["value"]][system].add(value)
-    rows = []
+    rows, looked_up = [], job.fetched_on("players.json")
     for nba_id, systems in found.items():
+        if len(systems["birth_date"]) > 1:
+            job.skip("birth date: Wikidata gives more than one")
+            systems["birth_date"].clear()
         if not nba_id.isdigit():
             job.skip("NBA id is not a number")
         elif len(systems["wikidata"]) > 1:
             job.skip("two Wikidata items claim one NBA id")
         else:
             rows += [
-                {"player_id": int(nba_id), "system": system, "external_id": value}
+                {"player_id": int(nba_id), "system": system, "external_id": value, "known_at": looked_up}
                 for system, values in systems.items()
                 for value in values
             ]
@@ -63,18 +67,18 @@ def parse(job: Job) -> dict[str, list[Row]]:
 
 
 def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
-    born = defaultdict(set)
+    born = {}
     pages = set()
     for r in tables["entity_links"]:
         if r["system"] == "birth_date":
-            born[r["player_id"]].add(r["external_id"])
+            born[r["player_id"]] = r["external_id"]
         elif r["system"] == "enwiki":
             pages.add(r["player_id"])
     roster = {r["player_id"]: r["birth_date"] for r in job.rows("roster_spots", "*") if r["birth_date"]}
     both = [p for p in roster if p in born]
     played = {p["player_id"] for p in job.rows("player_games", "*")}
     return [
-        share_check("birth dates match the league's rosters", sum(roster[p] in born[p] for p in both), len(both), 0.97),
+        share_check("birth dates match the league's rosters", sum(roster[p] == born[p] for p in both), len(both), 0.97),
         share_check("players in our games have a Wikipedia page", len(played & pages), len(played), 0.85),
     ]
 

@@ -9,6 +9,7 @@ opens a connection and never decides whether it may run: the runner does.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import importlib
 import pkgutil
 import re
@@ -67,21 +68,34 @@ class Job:
         sha256: str | None = None,
         shared: bool = False,
         max_age_h: float | None = None,
+        refuse: Callable[[bytes], str | None] = lambda data: None,
     ) -> bytes:
-        """The file's bytes, from disk when still good, else downloaded and receipted."""
+        """The file's bytes, from disk when still good, else downloaded and receipted.
+
+        Bytes that are empty, that differ from the publisher's checksum or that
+        `refuse` gives a reason against are never saved.
+        """
         path = self.lake.raw_path(self.source.name, SHARED if shared else self.batch, name)
         receipt = self.lake.receipt(path)
+        if receipt and (receipt["url"], receipt.get("params")) != (url, params or {}):
+            receipt = None  # the answer to another question
         if receipt is None or (self.client is not None and self._stale(receipt, sha256, max_age_h)):
             if self.client is None:
                 raise FetchError(f"{self.source.name}/{self.batch}: {name} is not on disk and this run is offline")
             data = self.client.get(url, params)
             if not data:
                 raise FetchError(f"{url}: empty reply")
+            if sha256 and hashlib.sha256(data).hexdigest() != sha256:
+                raise FetchError(f"{name}: does not match the checksum its publisher lists")
+            if reason := refuse(data):
+                raise FetchError(f"{url}: {reason}")
             receipt = self.lake.save_raw(path, data, url=url, params=params or {})
-        if sha256 and receipt["sha256"] != sha256:
-            raise FetchError(f"{name}: does not match the checksum its publisher lists")
         self.inputs.append({"file": name, **{k: receipt[k] for k in ("url", "sha256", "bytes", "fetched_at")}})
         return path.read_bytes()
+
+    def fetched_on(self, name: str) -> str:
+        """The date a file of this run was downloaded."""
+        return next(i["fetched_at"][:10] for i in self.inputs if i["file"] == name)
 
     def _stale(self, receipt: dict[str, Any], sha256: str | None, max_age_h: float | None) -> bool:
         if self.refresh:
@@ -104,14 +118,15 @@ class Job:
         self.inputs.append({"file": path.name, "url": "repository", "sha256": sha256_file(path)})
         return path.read_bytes()
 
-    def rows(self, table: str, batch: str | None = None) -> list[Row]:
-        """Published rows of a parent table, for this batch unless another is named."""
+    def rows(self, table: str, batch: str | None = None, *, optional: bool = False) -> list[Row]:
+        """Published rows of a parent table, for this batch unless another is named ("*" is every batch)."""
         if table not in self.source.needs:
             raise ValueError(f"{self.source.name} reads {table} without listing it in `needs`")
-        batch = batch or self.batch
-        for m in self.lake.manifests():
-            if m["table"] == table and batch in (m["batch"], "*"):
-                self.used[f"{table}/{m['source']}/{m['batch']}"] = m["sha256"]
+        batch = None if batch == "*" else batch or self.batch
+        parents = self.lake.published(table, batch=batch)
+        if not parents and not optional:
+            raise FetchError(f"{table} {batch or ''} is not published yet; run the source that fills it first")
+        self.used |= {f"{m['source']}/{m['batch']}/{table}": m["tables"][table]["sha256"] for m in parents}
         return list(self.lake.rows(table, batch=batch))
 
     def skip(self, reason: str) -> None:
@@ -131,7 +146,7 @@ class Source:
     checks: Callable[[Job, Mapping[str, list[Row]]], list[Check]]
     needs: tuple[str, ...] = ()
     batch_pattern: str = SEASON
-    module: str = ""
+    first_season: str = "1996-97"  # nothing exists before it
 
     def __post_init__(self) -> None:
         if unknown := [t for t in (*self.tables, *self.needs) if t not in TABLES]:
@@ -147,6 +162,9 @@ def load_sources() -> dict[str, Source]:
         source = importlib.import_module(f"{package.__name__}.{info.name}").SOURCE
         if source.name != info.name:
             raise ValueError(f"sources/{info.name}.py names itself {source.name!r}")
+        for table in source.tables:
+            if TABLES[table].split_by_season and any(table in s.tables for s in found.values()):
+                raise ValueError(f"two sources fill {table}")
         found[source.name] = source
     return _parents_first(found)
 
