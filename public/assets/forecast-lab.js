@@ -5,7 +5,11 @@
 (function () {
   'use strict';
   var A = window.VHArcade;
-  if (!A) return;
+  if (!A) {
+    var stage0 = document.getElementById('lab-stage');
+    if (stage0) stage0.innerHTML = '<p class="game-note" role="alert">The lab did not start — its game engine failed to load. Reload to try again.</p>';
+    return;
+  }
   var store = A.scoreStore('vh.forecastLab');
   var ROUNDS = 10;
   var STATS = [
@@ -88,8 +92,10 @@
   fetch('/assets/arcade_pool.json?v=0959ad37')
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function (pool) {
-      state.players = pool.forecast.players;
-      $('pool-note').textContent = pool.forecast.label + ' (' + pool.forecast.players.length + ' current players).';
+      var players = pool && pool.forecast && pool.forecast.players;
+      if (!Array.isArray(players) || players.length < 2) throw new Error('forecast pool shape');
+      state.players = players;
+      $('pool-note').textContent = (pool.forecast.label || 'Forecast pool') + ' (' + players.length + ' current players).';
       start();
     })
     .catch(function () {

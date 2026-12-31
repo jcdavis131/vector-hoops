@@ -16,8 +16,8 @@ candidate list, shuffled at build time. Distractors are real near-twins, so
 the quiz is genuinely hard and every option is honest data. Similarities
 ship so the reveal can show how close each option really was.
 
-The page (play/era-crossed.html) hardcodes GAME_COUNT; --check verifies the
-page's constant matches the number of game files written, so a rebuild that
+The page script (assets/inline-era-crossed.js) hardcodes GAME_COUNT;
+--check verifies that constant matches the number of game files written, so a rebuild that
 changes the pool cannot silently desync the client.
 
     python scripts/build_era_crossed.py
@@ -37,7 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 IN = ROOT / "assets" / "eratwins.json"
 OUT_DIR = ROOT / "assets" / "era-crossed-games"
-PAGE = ROOT / "play" / "era-crossed.html"
+PAGE = ROOT / "assets" / "inline-era-crossed.js"  # GAME_COUNT lives here since the CSP extraction
 
 SEED = 20261020
 N_OPTIONS = 4
@@ -145,7 +145,7 @@ def check(doc: dict) -> int:
     want = len(games)
     got = page_game_count()
     if got != want:
-        print(f"FAIL: page GAME_COUNT={got}, built {want} games")
+        print(f"FAIL: script GAME_COUNT={got}, built {want} games")
         ok = False
     # Every pool round must be dealt exactly once across the game files.
     seen = [r["a"] for g in games for r in g]

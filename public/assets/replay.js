@@ -843,7 +843,7 @@
   function pressed(id) { document.querySelectorAll('.rp-game').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.id === id ? 'true' : 'false'); }); }
   function loadEspn(id, again) {
     clearTimeout(espnTimer); wantEspn = id;
-    return fetch(window.ReplayESPN.summaryUrl(id)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+    return fetch(window.ReplayESPN.summaryUrl(id)).then(function (r) { if (!r.ok) { var e = new Error(r.status); e.status = r.status; throw e; } return r.json(); }).then(function (d) {
       if (wantEspn !== id) return;
       var g = window.ReplayESPN.toGame(d, id); if (!g) throw new Error('no plays yet');
       espnFails = 0;
@@ -853,8 +853,12 @@
       pressed('espn-' + id);
       try { var u = new URL(location.href); u.searchParams.set('espn', id); u.searchParams.delete('g'); history.replaceState(null, '', u); } catch (e) { /* ignore */ }
       if (g.live) espnTimer = setTimeout(function () { loadEspn(id, true); }, 30000);
-    }).catch(function () {
+    }).catch(function (err) {
       if (wantEspn !== id) return;
+      if (err && (err.status === 403 || err.status === 429)) {
+        if (nowEl) nowEl.textContent = 'The ESPN feed is rate-limiting us, so polling is paused. Reload later to try again.';
+        return; /* no timer: do not keep asking a source that said stop */
+      }
       espnFails++;
       var wait = Math.min(300000, 30000 * Math.pow(2, Math.min(espnFails, 3)));
       if (again || (G && G.gameId === 'espn-' + id)) espnTimer = setTimeout(function () { loadEspn(id, true); }, wait);
