@@ -11,15 +11,18 @@
   'use strict';
 
   var DATA_URL = '/assets/vectors_search_lite.json';
+  /* game14.k8 names (vectors.json clusters / cluster-ids.js). The lite
+     file's `c` is a game14 index — see pipeline/build_lite.py. Do not
+     label it with mtnn64 or legacy names. */
   var ARCHETYPES = [
-    'Offensive glass + rim protection',
-    'Offensive glass, low shot volume',
-    'Three-point volume, quiet elsewhere',
-    'Defensive glass + rim pressure',
-    'Shot volume + three-point volume',
-    'Three-point accuracy + volume',
+    'Rim protection + offensive glass',
+    'Three-point volume (low finishing)',
     'Playmaking + steals',
-    'Scoring volume + shot volume'
+    'Offensive glass + defensive glass',
+    'Three-point volume + shot volume',
+    'Three-point volume + three-point accuracy',
+    'Scoring volume + shot volume',
+    'Rim pressure (FTs) + defensive glass'
   ];
   var FEATURED = { n: 'Stephen Curry', s: '2015-16' };
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

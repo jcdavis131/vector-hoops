@@ -107,7 +107,7 @@
       }
       rec.seasons.push(season);
       if (typeof pi === 'number' && POSITIONS[pi]) rec.positions[POSITIONS[pi]] = true;
-      if (typeof ci === 'number' && data.clusters[ci]) rec.archetypes[data.clusters[ci]] = true;
+      if (typeof ci === 'number' && data.clusters[ci]) rec.archetypes['game14.k8.' + ci] = true;
     }
     return order.map(function (slug) {
       var rec = bySlug[slug];
@@ -133,9 +133,9 @@
       opt.textContent = pos;
       els.filterPos.appendChild(opt);
     });
-    data.clusters.forEach(function (name) {
+    data.clusters.forEach(function (name, ci) {
       var opt = document.createElement('option');
-      opt.value = name;
+      opt.value = 'game14.k8.' + ci; /* namespaced id, see cluster-ids.js */
       opt.textContent = name;
       els.filterArch.appendChild(opt);
     });

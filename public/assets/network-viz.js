@@ -2620,7 +2620,9 @@ function buildFlowSvg(host) {
       var hp = state.players[state.mapHoverIdx];
       var hc = coords[state.mapHoverIdx];
       var hpr = project3D(hc[0], hc[1], hc[2], w, h, cam);
-      var archNames = (state.arch && state.arch.gameArchetypes) || [];
+      /* hp.c is game14.k8 (vectors.json); state.arch.gameArchetypes are
+         legacy mtnnHead labels — never label one with the other. */
+      var archNames = state.clusters || [];
       var archNm = hp && typeof hp.c === 'number' ? (archNames[hp.c] || ('Cluster ' + hp.c)) : '';
       var hLabel = hp ? (hp.name + ' · ' + hp.season + (archNm ? ' · ' + archNm : '')) : '';
       if (hLabel) {
@@ -3558,6 +3560,7 @@ function buildFlowSvg(host) {
         throw new Error('heads length mismatch');
       }
       state.players = vec.players;
+      state.clusters = vec.clusters || []; /* game14.k8 names for players[].c */
       buildNameIndex();
       state.features = vec.features || [];
       state.featureIndex = {};
