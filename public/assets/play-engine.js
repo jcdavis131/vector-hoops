@@ -2,7 +2,8 @@
   const $=s=>document.querySelector(s);
   /* confetti colours come from the atlas tokens, read at burst time (no hex in the engine) */
   const CONFETTI_TOKENS=['--accent','--ok','--coin-1','--blue','--data-terra','--pipe'];
-  const ARCH=["Glass+Rim","LowVol Glass","Low Impact 3P Vol","Def Glass+Rim FT","Vol+3P Vol","3P Acc+Vol","Playmaking+Steals","Scoring Vol"];
+  /* game14.k8 short names; p.c is a game14 index (cluster-ids.js) */
+  const ARCH=["Rim+Glass","3P Vol","Play+Steals","Glass+Glass","3P+Shot Vol","3P Vol+Acc","Scoring Vol","Rim FT+Glass"];
   let G={guesses:[]};
   // player names and seasons are data: escape them before they meet innerHTML
   const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
