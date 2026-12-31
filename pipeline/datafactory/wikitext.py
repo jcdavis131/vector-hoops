@@ -23,7 +23,7 @@ def _link(match: re.Match[str]) -> str:
 def _template(match: re.Match[str]) -> str:
     """The words of a template that stands inside a sentence. Any other template is nothing."""
     name, *parts = (part.strip() for part in match.group(1).split("|"))
-    name = name.lower()
+    name = name.lower().replace("\N{EN DASH}", "-")
     named = {k.strip(): v.strip() for k, _, v in (p.partition("=") for p in parts if "=" in p)}
     given = [p for p in parts if "=" not in p]
     if name == "height":
@@ -35,11 +35,17 @@ def _template(match: re.Match[str]) -> str:
                 break
             words += [amount, unit]
         return " ".join(words)
-    if name == "nbay" and given and given[0].isdigit():
+    if name in ("win-loss record", "winning percentage", "winpct"):
+        won, lost = (named.get("w"), named.get("l")) if "w" in named else (*given, None, None)[:2]
+        return f"{won}\N{EN DASH}{lost}" if won and lost else ""
+    if name in ("nbay", "nba year") and given and given[0].isdigit():
         start = int(given[0])
         shown = {"start": f"{start}", "end": f"{start + 1}"}
-        return shown.get(given[1] if len(given) > 1 else "", f"{start}\N{EN DASH}{(start + 1) % 100:02}")
-    if name in ("nbafy", "nasg", "nowrap", "nobr", "ill", "interlanguage link") or name.startswith("lang-"):
+        years = shown.get(given[1] if len(given) > 1 else "", f"{start}\N{EN DASH}{(start + 1) % 100:02}")
+        return f"{years} {named.get('app', '')}".strip()
+    if name in ("nbafy", "nba finals year", "nasg", "nowrap", "nobr", "ill", "interlanguage link") or name.startswith(
+        "lang-"
+    ):
         return named.get("lt") or (given[0] if given else "")
     if name == "lang":
         return given[1] if len(given) > 1 else ""

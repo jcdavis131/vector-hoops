@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Mapping
 
 from datafactory.contracts import BOX, Row
-from datafactory.releases import game_dates, known_game, number, season_csv, whole_game
+from datafactory.releases import due, game_dates, known_game, number, season_csv, whole_game
 from datafactory.source import Check, Job, Source, share_check
 
 THEIR_NAME = {
@@ -98,6 +98,8 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
     whole = sum(whole_game(s["seconds"], slack=15) for s in summed.values())
     counted = {k for k in final if not k[0].startswith("001")}  # preseason boxes are often missing
     found = counted & {(t["game_id"], t["team_id"]) for t in teams}
+    must, sides = due(job), Counter(game for game, _ in found)
+    wanted = {k for k in counted if k[0] in must or sides[k[0]]}
     five = sum(s["starters"] == 5 for s in summed.values())
     side = sum(t["is_home"] == ((t["game_id"], t["team_id"]) in home) for t in teams)
     margin = defaultdict(int)
@@ -110,7 +112,11 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
     )
     lost = sum(0 < summed[t["game_id"], t["team_id"]]["tov"] <= t["tov"] for t in teams)
     return [
-        Check("both teams in every game after preseason", found == counted, f"{len(found):,} of {len(counted):,}"),
+        Check(
+            "both teams in every game after preseason",
+            wanted <= found,
+            f"{len(found):,} of {len(counted):,}, {len(wanted):,} due",
+        ),
         share_check("team points equal the final score", score, len(teams), 0.999),
         share_check("players add up to the team", same, len(teams), 0.995),
         share_check("points equal shots made", made, len(tables["player_games"]), 0.9999),

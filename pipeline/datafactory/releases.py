@@ -7,6 +7,7 @@ SHA-256 for every file; a download that does not match it is refused.
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import gzip
 import io
 import json
@@ -14,14 +15,15 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 from ingest import FetchError, require_columns
-from seasons import season_end_year
+from seasons import is_final, season_end_year
 
 if TYPE_CHECKING:
     from datafactory.contracts import Row
     from datafactory.source import Job
 
 API = "https://api.github.com/repos/sportsdataverse/sportsdataverse-data/releases/tags/"
-LISTING_MAX_AGE_H = 24
+LISTING_MAX_AGE_H = 12
+LATE_DAYS = 7  # during a season each file is updated on its own day
 
 
 def season_csv(job: Job, tag: str, name: str, columns: Iterable[str]) -> Iterable[Row]:
@@ -70,6 +72,16 @@ def whole_game(player_seconds: float, slack: float) -> bool:
     """Do five players' seconds fill 48 minutes plus some number of 5-minute overtimes?"""
     over = player_seconds - 5 * 48 * 60
     return over >= -slack and abs(over - 1500 * round(over / 1500)) <= slack
+
+
+def due(job: Job) -> set[str]:
+    """Games every file must have by now: all of a finished season, else those a week behind the newest result."""
+    games = job.rows("games")
+    if is_final(job.batch) or not games:
+        return {g["game_id"] for g in games}
+    newest = dt.date.fromisoformat(max(g["game_date"] for g in games))
+    last = (newest - dt.timedelta(days=LATE_DAYS)).isoformat()
+    return {g["game_id"] for g in games if g["game_date"] <= last}
 
 
 def game_dates(job: Job) -> tuple[dict[str, Row], dict[str, str]]:

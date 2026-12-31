@@ -17,7 +17,7 @@ from collections.abc import Iterable, Mapping
 from itertools import combinations
 from typing import TYPE_CHECKING
 
-from datafactory.releases import flag, game_dates, known_game, number, season_csv, whole_game
+from datafactory.releases import due, flag, game_dates, known_game, number, season_csv, whole_game
 from datafactory.source import Check, Job, Source, share_check
 
 if TYPE_CHECKING:
@@ -159,7 +159,9 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
         on_court[s["game_id"], s["player_id"]] += s["end_s"] - s["start_s"]
         team_time[s["game_id"], s["team_id"]] += s["end_s"] - s["start_s"]
     box = {(p["game_id"], p["player_id"]): p for p in job.rows("player_games")}
-    minutes = sum(k in box and abs(v - box[k]["seconds"]) <= 2 for k, v in on_court.items())
+    boxed = {game for game, _ in box}  # each file is updated on its own day
+    both = {k: v for k, v in on_court.items() if k[0] in boxed}
+    minutes = sum(k in box and abs(v - box[k]["seconds"]) <= 2 for k, v in both.items())
     final = {}
     for g in job.rows("games"):
         final[g["game_id"], g["home_team_id"]] = g["home_pts"] - g["away_pts"]
@@ -169,9 +171,11 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
         for p in tables["pair_games"]
         if p["margin_both"] is not None
     }
+    must = due(job)
+    expected = [k for k in final if k[0] in must and k[0][:3] != "001"]
     ends_right = sum(final[k] == v for k, v in solved.items())
     return [
-        share_check("stints match box-score minutes", minutes, len(on_court), 0.995),
+        share_check("stints match box-score minutes", minutes, len(both), 0.995),
         share_check(
             "five players on court all game",
             sum(whole_game(v, slack=1) for v in team_time.values()),
@@ -180,7 +184,7 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
         ),
         share_check("solved margin ends at the final score", ends_right, len(solved), 0.995),
         share_check("team-games with exact margins", len(solved), len(team_time), 0.9),
-        share_check("team-games covered after preseason", len(team_time), sum(k[0][:3] != "001" for k in final), 0.98),
+        share_check("team-games covered after preseason", sum(k in team_time for k in expected), len(expected), 0.98),
     ]
 
 

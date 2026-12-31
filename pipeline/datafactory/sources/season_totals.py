@@ -1,6 +1,7 @@
 """Season statistics of every player and team, added up from the box scores.
 
-The league's own season table, already in this repository, is the second opinion.
+The league's own season table, already in this repository, is the second opinion
+once a season is over. During a season the sums still have to agree.
 """
 
 from __future__ import annotations
@@ -66,11 +67,25 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
     )
     wins = sum(2 * t["wins"] == t["games"] for t in [_together(teams, k) for k in kinds])
     scored = sum(t["pts"] == t["opp_pts"] for t in [_together(teams, k) for k in kinds])
+    out = [
+        share_check("players add up to teams, by statistic", same, len(kinds) * len(ADDED_UP), 0.9),
+        share_check("half of all results are wins", wins, len(kinds), 1.0),
+        share_check("points scored equal points allowed", scored, len(kinds), 1.0),
+    ]
+    if is_final(job.batch):
+        out += _against_the_league(job, players)
+        if int(job.batch[:4]) not in (1998, 2011, 2012, 2019, 2020):
+            regular = [t for t in teams if t["season_type"] == "regular"]
+            out.append(share_check("82 games each", sum(t["games"] == 82 for t in regular), len(regular), 1.0))
+    return out
+
+
+def _against_the_league(job: Job, players: list[Row]) -> list[Check]:
     league = {r["PLAYER_ID"]: r for r in json.loads(job.read_local(CACHE / f"dashbase_{job.batch}.json"))}
     ours = {p["player_id"]: p for p in players if p["season_type"] == "regular"}
     both = [(ours[i], league[i]) for i in ours.keys() & league.keys()]
     shot = [(p, r) for p, r in both if p["fga"]]
-    out = [
+    return [
         share_check("the league lists the same players", len(both), len(ours.keys() | league.keys()), 0.99),
         share_check(
             "games played match the league's table", sum(p["games"] == r["GP"] for p, r in both), len(both), 0.99
@@ -81,14 +96,7 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
             len(shot),
             0.99,
         ),
-        share_check("players add up to teams, by statistic", same, len(kinds) * len(ADDED_UP), 0.9),
-        share_check("half of all results are wins", wins, len(kinds), 1.0),
-        share_check("points scored equal points allowed", scored, len(kinds), 1.0),
     ]
-    if is_final(job.batch) and int(job.batch[:4]) not in (1998, 2011, 2012, 2019, 2020):
-        regular = [t for t in teams if t["season_type"] == "regular"]
-        out.append(share_check("82 games each", sum(t["games"] == 82 for t in regular), len(regular), 1.0))
-    return out
 
 
 def _together(teams: list[Row], kind: str) -> dict[str, int]:

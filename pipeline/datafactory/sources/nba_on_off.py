@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-from datafactory.releases import game_dates, known_game, number, season_csv, whole_game
+from datafactory.releases import due, game_dates, known_game, number, season_csv, whole_game
 from datafactory.source import Check, Job, Source, share_check
 
 if TYPE_CHECKING:
@@ -39,6 +39,9 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
         (g["game_id"], g[f"{side}_team_id"]): g[f"{side}_pts"] for g in job.rows("games") for side in ("home", "away")
     }
     box = {(p["game_id"], p["player_id"]): p for p in job.rows("player_games")}
+    must = due(job)
+    expected = [k for k in box if k[0] in must]
+    here = {(r["game_id"], r["player_id"]) for r in rows}
     points = sum(r["pts_on"] + r["pts_off"] == team_pts.get((r["game_id"], r["team_id"])) for r in rows)
     both = [(r, box[k]) for r in rows if (k := (r["game_id"], r["player_id"])) in box]
     minutes = sum(abs(r["minutes_on"] * 60 - p["seconds"]) <= 60 for r, p in both)
@@ -51,7 +54,7 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
         share_check("on plus off equals the team's points", points, len(rows), 0.97),
         share_check("minutes match the box score", minutes, len(both), 0.97),
         share_check("margin on court matches box plus-minus", margin, len(both), 0.9),
-        share_check("players who played are here", len(both), len(box), 0.97),
+        share_check("players who played are here", sum(k in here for k in expected), len(expected), 0.97),
     ]
 
 

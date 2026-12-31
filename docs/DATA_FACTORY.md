@@ -8,7 +8,7 @@ flowchart LR
   P -->|no| X["Stop: exit 3"]
   F --> S["Parse<br/>typed rows"]
   S --> C{"Contract<br/>types, ranges, ids, duplicates"}
-  C -->|bad rows| R[("rejected/<br/>with reasons")]
+  C -->|bad rows| R[("rejected rows<br/>with reasons")]
   C --> K{"Checks against<br/>something independent"}
   K -->|any fails| Q["Publish nothing, keep<br/>the last good data: exit 1"]
   K -->|all pass| L[("clean/<br/>rows + manifest")]
@@ -20,13 +20,32 @@ flowchart LR
 ```bash
 python pipeline/data_factory.py board        # every source and where it stands
 python pipeline/data_factory.py run          # every pilot batch, parents first
+python pipeline/data_factory.py run --season current   # this season only, for a nightly job
 python pipeline/data_factory.py run nba_box_scores 2025-26
-python pipeline/data_factory.py verify       # re-hash everything published
+python pipeline/data_factory.py verify       # re-hash everything, name what is out of date
 python pipeline/data_factory.py compile      # coverage per player and team
 python pipeline/data_factory.py new my_source
 ```
 
-Data goes to `pipeline/data/lake`, which git ignores, or to `--lake DIR` / `HOOPS_LAKE`. `run --offline` rebuilds from files already on disk. Exit codes: 0 done, 1 a check failed, 2 a fetch failed, 3 not allowed.
+Data goes to `pipeline/data/lake`, which git ignores, or to `--lake DIR` / `HOOPS_LAKE`. `run --offline` rebuilds from files already on disk.
+
+| Exit | Means | What to do |
+|---|---|---|
+| 0 | Everything published | Nothing |
+| 1 | A check failed; the last good data stays | Read which check. Never loosen it to get past |
+| 2 | A download failed | Try again later. If it repeats, the publisher moved or stopped |
+| 3 | `policy.json` does not allow it | The owner decides |
+| 4 | A program error, or a busy or damaged lake | Read the message; run `verify` |
+| 5 | The command was not understood | Fix the command |
+
+A run with several faults gives the first of 4, 1, 2, 3.
+
+## What is on disk
+
+- `raw/<source>/<batch>/`: the bytes as downloaded, each with a receipt (address, time, hash).
+- `clean/<source>/<batch>.json`: the manifest. It lists the tables, their hashes, inputs, parents and checks. Writing it is the one step that publishes a batch, so a reader sees all of the old batch or all of the new one.
+- `clean/<source>/<batch>/<table>-<hash>.jsonl`: the rows.
+- `failed/`: the rows a failed run rejected.
 
 ## What each table is
 
@@ -37,21 +56,22 @@ Data goes to `pipeline/data/lake`, which git ignores, or to `--lake DIR` / `HOOP
 | Tabular | `games`, `team_seasons` | a game; a team in a season | `nba_schedule` |
 | Tabular | `roster_spots` | a player on a team's end-of-season roster | `nba_rosters` |
 | Tabular | `player_games`, `team_games` | a box-score line | `nba_box_scores` |
+| Tabular | `player_season_totals`, `team_season_totals` | a season, regular or playoffs, added up from the box scores | `season_totals` |
 | Line-ups | `stints` | an unbroken spell on court | `nba_rotations` |
 | Line-ups | `pair_games` | two teammates in a game: both on, one on, neither | `nba_rotations`, worked out here |
 | Line-ups | `on_off_games` | the team with a player on and off court | `nba_on_off` |
 | Movement | `shots` | a shot: where, by whom, with which ten on court | `nba_shots` |
 | Movement | `player_season_metrics` | one tracking average (distance, speed, touches) | `hoops_tracking` |
-| Text | `documents` | a Wikipedia article as it read on 30 September before the season | `wikipedia_bios` |
+| Text | `documents` | a Wikipedia article as it read on 30 September before the season | `wikipedia_bios`, `wikipedia_teams` |
 | Images | `images` | a freely licensed photo's address, author and licence | `commons_images` |
 | Identity | `entity_links` | an outside id for an NBA player id | `wikidata_players` |
 
 ## Rules
 
 1. **Players are joined by NBA id, never by name.** Wikidata stores the NBA id, which links the text and the photos.
-2. **Every row says when it became known** (`known_at`). Training code reads through `Lake.known_before(table, cutoff)`, which leaves out the cutoff day itself. Season averages carry the season's last day, so they cannot describe the season they come from.
+2. **Every row says when it became known** (`known_at`). Training code reads through `Lake.known_before(table, cutoff)`, which leaves out the cutoff day itself. Season averages carry the season's last day, so they cannot describe the season they come from. `entity_links` is dated by its lookup: use it to join, never as a feature. Which players have a biography at all reflects who later mattered, so use its words, never its presence.
 3. **A missing value stays missing.** Nothing is filled with zero or estimated.
-4. **A failed batch changes nothing.** The last good files stay.
+4. **A failed batch changes nothing.** The last good files stay, and whatever is built on it waits.
 5. **The client says what it is.** It never poses as a browser, and a refusal is final. Set `HOOPS_CONTACT` to a page or address you are happy to publish; Wikimedia asks scripts for one.
 6. **Only the owner moves a source to `approved`** in `datafactory/policy.json`, with `decided_by` and `decided_on`. A pilot may fetch only the batches listed there.
 7. **Nothing here is cleared for publishing.** NBA statistics are for news or private, non-commercial use under the NBA's terms.
@@ -59,11 +79,26 @@ Data goes to `pipeline/data/lake`, which git ignores, or to `--lake DIR` / `HOOP
 ## Known gaps
 
 - `roster_spots` 2025-26 has no Lakers or Hornets; the published file lacks them. It lists only end-of-season rosters.
-- 65 preseason games of 2025-26 have no box score.
-- 193 of 2,626 team-games have no pair margins: players were swapped between free throws while the clock stood still, so the order cannot be recovered. Their times are exact.
-- Photos are a few per player, not one per season. `restrictions` marks files where the person's own rights apply.
+- 65 preseason games of 2025-26 have no box score, and nine games have no rotations.
+- During a season the publisher updates each file on its own day. Games of the last 7 days may be missing; anything older fails the check.
+- 197 of 2,626 team-games of 2025-26 have no pair margins: players were swapped between free throws while the clock stood still, so the order cannot be recovered, or the result differs from the box score. Their times are exact.
+- There is one photo for each of 509 of 582 players, not one per season. `restrictions` marks files where the person's own rights apply.
 - Wikipedia did not exist before 2001, so early seasons have no text.
-- `hoops_tracking` starts in 2013-14 and has no games or minutes column.
+- Text covers 30 teams and 37 players. There is no news or injury text, and no path of a player or the ball.
+- `nba_rotations` starts in 2015-16. `hoops_tracking` starts in 2013-14 and has no games or minutes column.
+
+## Schedule
+
+Times are when to start, in UTC. Each line is one command; none needs an edit when a new season starts, except adding the season to `policy.json`.
+
+| When | Command | Fills |
+|---|---|---|
+| Daily, 23:30 (the publisher updates from 15:00 to 22:30) | `run --season current` | this season's games, box scores, rosters, line-ups, on/off, shots, totals; ids and photos when a new player appears |
+| Daily, after it | `verify` | nothing; exit 1 names what is damaged or out of date |
+| 2 October | `run wikipedia_teams <season>` | the season's texts, fixed at 30 September |
+| When a season ends, after 1 August | `run --season <season>` | that season's final files and stricter checks |
+
+Only one run may use a lake at a time; a second one stops with exit 4. Tell someone about any exit code but 0.
 
 ## Add a source
 

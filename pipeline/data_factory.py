@@ -2,6 +2,7 @@
 
   python pipeline/data_factory.py board                    every source and where it stands
   python pipeline/data_factory.py run                      every allowed pilot batch, in order
+  python pipeline/data_factory.py run --season current     this season only, for a nightly job
   python pipeline/data_factory.py run nba_box_scores 2025-26
   python pipeline/data_factory.py verify                   re-hash everything and name what is out of date
   python pipeline/data_factory.py compile                  per-player and per-team coverage
@@ -25,7 +26,17 @@ from typing import Any, NoReturn
 from datafactory.compile import compile_lake
 from datafactory.lake import Lake, LakeError, now
 from datafactory.policy import load_policy
-from datafactory.runner import BROKEN, CHECK_FAILED, FETCH_FAILED, NOT_ALLOWED, OK, Outcome, code_version, run_batch
+from datafactory.runner import (
+    BROKEN,
+    CHECK_FAILED,
+    FETCH_FAILED,
+    NOT_ALLOWED,
+    OK,
+    Outcome,
+    code_version,
+    newest_season,
+    run_batch,
+)
 from datafactory.scaffold import new_source
 from datafactory.source import Source, load_sources
 
@@ -65,6 +76,11 @@ def cmd_run(args: argparse.Namespace, lake: Lake, sources: dict[str, Source]) ->
         work = [(sources[args.source], batch) for batch in batches]
     else:
         work = [(source, batch) for name, source in sources.items() if name in policy for batch in policy[name].batches]
+    if args.season:  # what belongs to no season, such as player ids, serves every season
+        if not any(batch.startswith(args.season) for _, batch in work):
+            print(f"policy.json allows no batch of {args.season}")
+            return NOT_ALLOWED
+        work = [(source, batch) for source, batch in work if batch.startswith((args.season, "all"))]
     run: dict[str, Any] = {
         "run_id": f"{now().replace(':', '')}-{uuid.uuid4().hex[:6]}",
         "started_at": now(),
@@ -117,12 +133,13 @@ def _current(manifests: list[dict[str, Any]]) -> dict[str, str]:
 def cmd_board(lake: Lake, sources: dict[str, Source]) -> int:
     manifests = lake.manifests()
     current = _current(manifests)
-    print(f"{'source':22}{'type':11}{'state':10}{'rows':>11}  notes")
+    print(f"{'source':22}{'type':11}{'state':10}{'rows':>11}  {'known to':12}notes")
     for name, rule in load_policy().items():
         done = [m for m in manifests if m["source"] == name]
         rows = sum(e["rows"] for m in done for e in m["tables"].values())
+        newest = max((e["known_to"] for m in done for e in m["tables"].values() if e["known_to"]), default="")
         note = next(filter(None, (_out_of_date(m, current, sources) for m in done)), rule.why)
-        print(f"{name:22}{rule.modality:11}{rule.state:10}{rows:>11,}  {note}")
+        print(f"{name:22}{rule.modality:11}{rule.state:10}{rows:>11,}  {newest:12}{note}")
     return OK
 
 
@@ -154,10 +171,13 @@ def main(argv: list[str] | None = None) -> int:
     run = commands.add_parser("run")
     run.add_argument("source", nargs="?")
     run.add_argument("batch", nargs="?")
+    run.add_argument("--season", help="only batches of this season (or `current`), and those of no season")
     run.add_argument("--offline", action="store_true", help="use only files already on disk")
     run.add_argument("--refresh", action="store_true", help="download again even if on disk")
     run.add_argument("--accept-shrink", action="store_true", help="allow a batch over 5%% smaller than before")
     args = ap.parse_args(argv)
+    if args.command == "run" and args.season == "current":
+        args.season = newest_season()
     if args.command == "new":
         return new_source(args.name)
     lake, sources = Lake(args.lake), load_sources()

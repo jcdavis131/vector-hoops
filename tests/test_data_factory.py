@@ -6,6 +6,7 @@ of them can reach a real lake, which is a temporary folder in every test.
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import io
 import json
@@ -34,14 +35,16 @@ from datafactory.compile import compile_lake  # noqa: E402
 from datafactory.contracts import TABLES, Column, Table, check_rows  # noqa: E402
 from datafactory.lake import Lake, LakeError  # noqa: E402
 from datafactory.policy import NotAllowedError, Rule, load_policy  # noqa: E402
-from datafactory.releases import API, flag, number, season_csv, whole_game  # noqa: E402
+from datafactory.releases import API, due, flag, number, season_csv, whole_game  # noqa: E402
 from datafactory.runner import (  # noqa: E402
     BROKEN,
     CHECK_FAILED,
     FETCH_FAILED,
     NOT_ALLOWED,
     OK,
+    Outcome,
     code_version,
+    newest_season,
     run_batch,
 )
 from datafactory.source import Check, Job, Source, load_sources, share_check  # noqa: E402
@@ -532,6 +535,35 @@ def test_text_becomes_numbers_without_guessing():
         flag("yes")
 
 
+@pytest.mark.parametrize(("over", "expected"), [(False, {1, 2}), (True, {1, 2, 3})])
+def test_the_newest_games_of_a_running_season_may_still_be_on_their_way(lake, monkeypatch, over, expected):
+    publish(lake, [game(1, "2025-12-01"), game(2, "2025-12-23"), game(3, "2025-12-30")])
+    monkeypatch.setattr("datafactory.releases.is_final", lambda season: over)
+    source = Source("child", "C", ("team_seasons",), lambda job: {}, lambda job, t: [], needs=("games",))
+    assert due(Job(source, SEASON, lake, None)) == {f"002250000{i}" for i in expected}
+
+
+def test_a_new_season_opens_in_september():
+    assert newest_season(dt.date(2026, 8, 31)) == "2025-26"
+    assert newest_season(dt.date(2026, 9, 1)) == "2026-27"
+
+
+def test_one_season_runs_with_what_belongs_to_no_season(tmp_path, monkeypatch, capsys):
+    ran = []
+    policy = {"s": rule(batches=("2025-26", "2026-27")), "ids": rule(name="ids", batches=("all",))}
+    sources = {n: Source(n, n, ("games",), None, None, batch_pattern=".*") for n in policy}
+    monkeypatch.setattr(data_factory, "load_policy", lambda: policy)
+    monkeypatch.setattr(data_factory, "load_sources", lambda: sources)
+    monkeypatch.setattr(data_factory, "run_batch", lambda s, b, *a, **k: ran.append((s.name, b)) or Outcome(s.name, b))
+    assert data_factory.main(["--lake", str(tmp_path), "run", "--season", "2026-27"]) == 0
+    assert ran == [("s", "2026-27"), ("ids", "all")]
+    ran.clear()
+    monkeypatch.setattr(data_factory, "newest_season", lambda: "2025-26")
+    assert data_factory.main(["--lake", str(tmp_path), "run", "--season", "current"]) == 0
+    assert ran == [("s", "2025-26"), ("ids", "all")]
+    assert data_factory.main(["--lake", str(tmp_path), "run", "--season", "1999-00"]) == NOT_ALLOWED
+
+
 def test_a_whole_game_is_48_minutes_plus_overtimes():
     assert whole_game(14_400, 0)
     assert whole_game(14_400 + 3_000, 0)
@@ -638,6 +670,10 @@ def test_a_section_of_numbers_goes_and_the_life_story_after_it_stays():
         ("{{cvt|223|lb}}", "223 lb"),
         ("{{nbay|2019}}", "2019\N{EN DASH}20"),
         ("{{nbay|1999|end}}", "2000"),
+        ("{{NBA Year|1985|app=season}}", "1985\N{EN DASH}86 season"),
+        ("{{NBA Finals Year|1959}}", "1959"),
+        ("{{Win\N{EN DASH}loss record|w=67|l=15}}", "67\N{EN DASH}15"),
+        ("{{winpct|40|42|record=y}}", "40\N{EN DASH}42"),
         ("{{nowrap|[[Page|two words]]}}", "two words"),
         ("{{ill|Florian|de}}", "Florian"),
         ("{{citation needed|date=July 2025}}", ""),

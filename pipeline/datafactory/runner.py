@@ -5,6 +5,7 @@ Nothing is published unless every table and every check of the batch passes.
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import traceback
 from collections import Counter
@@ -14,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from ingest import FetchError
-from seasons import LAST_SEASON, season_label
+from seasons import season_label
 
 from datafactory import contracts
 from datafactory.contracts import TABLES, Row, Table, check_rows
@@ -91,13 +92,19 @@ def run_batch(
     return out
 
 
+def newest_season(today: dt.date | None = None) -> str:
+    """By the calendar: a season's files appear from September. seasons.LAST_SEASON is the training matrix's own limit."""
+    today = today or dt.datetime.now(dt.UTC).date()
+    return season_label(today.year - (today.month < 9))
+
+
 def _exists(source: Source, batch: str) -> None:
     """Refuse a season that never was, and one from before the source began."""
     if not batch:
         raise NotAllowedError(f"say which batch of {source.name} to run")
     season = batch[:7]
     if season[0].isdigit():
-        if season_label(int(season[:4])) != season or season > LAST_SEASON:
+        if season_label(int(season[:4])) != season or season > newest_season():
             raise NotAllowedError(f"there is no season {season} yet")
         if season < source.first_season:
             raise NotAllowedError(f"{source.name} has nothing before {source.first_season}")

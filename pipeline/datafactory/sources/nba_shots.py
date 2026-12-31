@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from math import hypot
 from typing import TYPE_CHECKING
 
-from datafactory.releases import flag, game_dates, known_game, number, season_csv
+from datafactory.releases import due, flag, game_dates, known_game, number, season_csv
 from datafactory.source import Check, Job, Source, share_check
 
 if TYPE_CHECKING:
@@ -94,7 +94,8 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
     shots = tables["shots"]
     taken = Counter((s["game_id"], s["player_id"]) for s in shots)
     made = Counter((s["game_id"], s["player_id"]) for s in shots if s["made"])
-    box = [p for p in job.rows("player_games") if p["fga"]]
+    here, must = {s["game_id"] for s in shots}, due(job)
+    box = [p for p in job.rows("player_games") if p["fga"] and (p["game_id"] in must or p["game_id"] in here)]
     same = sum(taken[k] == p["fga"] and made[k] == p["fgm"] for p in box if (k := (p["game_id"], p["player_id"])))
     # The line is 22 ft in the corners and 23.75 ft elsewhere; for three seasons it was 22 ft all round.
     arc = 22.0 if 1994 <= int(job.batch[:4]) <= 1996 else 23.75
