@@ -27,8 +27,8 @@
 <meta name="twitter:image" content="https://hoops.dumbmodel.com/assets/og-1200x630.png"/>
 <link rel="stylesheet" href="assets/fonts.css?v=8f376b2a"/>
 <link rel="stylesheet" href="/assets/atlas.css?v=8c6baebb"/>
-<link rel="stylesheet" href="/assets/shell.css?v=54635643"/>
-<link rel="stylesheet" href="/assets/arcade.css?v=64bd6af2"/>
+<link rel="stylesheet" href="/assets/shell.css?v=c1f43306"/>
+<link rel="stylesheet" href="/assets/arcade.css?v=afb9fef0"/>
 <style>
 /* Home layout only: every colour, card, plate, stat, row, button and state is the kit (atlas.css). */
 .home .main{ padding-top: 0; }
@@ -164,6 +164,7 @@
   .tonight__links{ margin-left: 0; }
   .hide-s{ display: none; }
 }
+.today-three{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:22px;padding:14px;border:1px solid var(--line);border-radius:var(--radius-lg)} .today-three a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line-2);border-radius:999px} .today-three__k{font-weight:700} .today-three__note{flex-basis:100%;color:var(--fg-3)} .btn{min-height:44px}
 </style>
 </head>
 <body class="home">
@@ -174,13 +175,12 @@
 
 <main id="main" class="main">
   <header class="title-card hero">
-    <div class="title-card__eyebrow reveal">The Vector Hoops arcade · current NBA inside</div>
-    <h1 class="hero__title"><span>Draft Night</span><span>is <em class="loteria-mark">open.</em></span></h1>
-    <p class="title-card__lede hero__lede reveal reveal-1">Slot-draft a starting five from today&rsquo;s league and get graded on how alike they play and whether every job is covered. Five more cabinets below &mdash; and the atlas of <span data-fact="player_seasons">12,966</span> player-seasons is still the board they all stand on.</p>
+    <div class="title-card__eyebrow reveal">Play · The Map · Players · Learn</div>
+    <h1 class="hero__title"><span>Who plays</span><span>like <em class="loteria-mark">whom?</em></span></h1>
+    <p class="title-card__lede hero__lede reveal reveal-1">Every player-season on one map, placed by how they played. Start with today&rsquo;s five — then draft your own and see it on the board itself.</p>
     <div class="hero__try reveal reveal-1">
-      <a class="btn btn-primary" href="/draft-night">Draft your five</a>
-      <a class="btn" href="/games">All cabinets</a>
-      <a class="btn" href="#atlas">The atlas</a>
+      <a class="btn btn-primary" href="/play">▶ Play today&rsquo;s five</a>
+      <a class="btn" href="/draft-night">Draft your five</a>
     </div>
     <div class="hero-search reveal reveal-2">
       <div class="atlas-search" role="search">
@@ -195,6 +195,11 @@
         <div id="totd-slot"></div>
       </div>
     </div>
+    <nav class="today-three" aria-label="Today's three, about four minutes">
+      <span class="today-three__k">Today&rsquo;s three · 4 minutes</span>
+      <a href="/play">Daily Court</a><a href="#atlas">Twin of the day ↓</a><a href="/forecast-lab">Quick call: Forecast Lab</a>
+      <span class="today-three__note">Hook → play → why → proof. New here? Start left. Coaches: Draft Night grades jobs covered.</span>
+    </nav>
   </header>
 
   <section class="tonight" id="tonight" aria-label="Tonight in the NBA">
@@ -206,8 +211,8 @@
 
   <section class="arcade" aria-labelledby="arcade-title">
     <div class="arcade__head">
-      <h2 id="arcade-title">The cabinets</h2>
-      <p class="arcade__sub">Draft Night leads. Scores and streaks persist on your device.</p>
+      <h2 id="arcade-title">Play</h2>
+      <p class="arcade__sub">Draft Night leads, linked straight to the board below. Quick calls rotate Eigen, Forecast and Era. Scores and streaks persist on your device.</p>
     </div>
     <div class="cabinets">
       <a class="cabinet cabinet--flagship" href="/draft-night" data-tone="red">
@@ -215,7 +220,7 @@
         <span class="cabinet__title">Draft Night</span>
         <p class="cabinet__text">Slot-draft a starting five: three choices at every position, one reroll token, graded on style cohesion and skill coverage. Daily seed, All-Time mode, shareable deal.</p>
         <p class="cabinet__meta" data-cabinet-meta="draftNight">2026-27 rosters × latest charted seasons</p>
-        <span class="cabinet__go">Draft your five →</span>
+        <span class="cabinet__go">Draft your five → see them on the board below</span>
       </a>
       <a class="cabinet" href="/eigen-clash" data-tone="blue">
         <span class="cabinet__banner">10 rounds</span>
@@ -227,7 +232,7 @@
       <a class="cabinet" href="/forecast-lab" data-tone="green">
         <span class="cabinet__banner">2026-27 priors</span>
         <span class="cabinet__title">Forecast Lab</span>
-        <p class="cabinet__text">Two players, one stat: who does the model project higher per game this season?</p>
+        <p class="cabinet__text">Analytics you can play: two players, one stat — who does the 2026-27 prior project higher? Then see why on the map.</p>
         <p class="cabinet__meta" data-cabinet-meta="forecastLab">arc-ridge-v1 projections</p>
         <span class="cabinet__go">Beat the prior →</span>
       </a>
@@ -247,7 +252,7 @@
       </a>
       <a class="cabinet" href="/#atlas" data-tone="blue">
         <span class="cabinet__banner">The board itself</span>
-        <span class="cabinet__title">The Atlas</span>
+        <span class="cabinet__title">The Map</span>
         <p class="cabinet__text">12,966 player-seasons placed by how they played. Tap any dot; the model returns its twins.</p>
         <p class="cabinet__meta">1996-97 → 2025-26</p>
         <span class="cabinet__go">Explore the map →</span>
@@ -267,7 +272,7 @@
   <section id="atlas" class="instrument reveal reveal-3" aria-labelledby="atlas-title">
     <div class="plate">
       <span class="plate__no">Fig. 1</span>
-      <h2 id="atlas-title">The atlas</h2>
+      <h2 id="atlas-title">The board itself — The Map</h2>
       <span class="plate__rule"></span>
       <span class="plate__meta"><span id="atlas-count" class="num">12,966</span> plotted</span>
     </div>
@@ -291,7 +296,7 @@
     </div>
 
     <div class="card readout">
-      <div id="atlas-selected"><p class="readout__empty caption">Select any point on the atlas, or search a name above.</p></div>
+      <div id="atlas-selected"><p class="readout__empty caption">Select any point on the map, or search a name above.</p></div>
       <div>
         <div class="peers__head">
           <span class="label">Other players who play most alike</span>
@@ -371,43 +376,19 @@
 <footer class="site-footer">
   <nav class="site-footer__sitemap" aria-label="Sitemap">
     <div class="site-footer__col">
-      <span class="site-footer__col-title">Play</span>
-      <a href="/draft-night">Draft Night</a>
-      <a href="/eigen-clash">Eigen Clash</a>
-      <a href="/forecast-lab">Forecast Lab</a>
-      <a href="/play">Daily Court</a>
-      <a href="/map-guess">Map Hunt</a>
-      <a href="/twenty-questions">Twenty Questions</a>
-      <a href="/play/era-crossed">Era Crossed</a>
-      <a href="/replay">Pixel Replay</a>
-    </div>
-    <div class="site-footer__col">
-      <span class="site-footer__col-title">Explore</span>
-      <a href="/live">Live</a>
-      <a href="/schedule">Schedule</a>
+      <a href="/games">Play</a>
+      <a href="/#atlas">The Map</a>
       <a href="/players">Players</a>
-      <a href="/seasons">Seasons</a>
-      <a href="/teams">Teams</a>
-      <a href="/games">Arcade</a>
-      <a href="/compare">Compare</a>
-      <a href="/insights">Insights</a>
-      <a href="/twin-network">Twin Networks</a>
-      <a href="/playoff-runs">Playoff Runs</a>
-      <a href="/taxonomy">Taxonomy</a>
-      <a href="/guide">Guide</a>
-    </div>
-    <div class="site-footer__col">
-      <span class="site-footer__col-title">How it works</span>
-      <a href="/methods">Methods</a>
-      <a href="/models/mtnn-v5">Models</a>
-      <a href="https://github.com/jcdavis131/vector-hoops" rel="noopener">Source on GitHub</a>
+      <a href="/guide">Learn</a>
+      <a href="https://github.com/jcdavis131/vector-hoops" rel="noopener">GitHub</a>
+      <a href="https://dumbmodel.com" rel="noopener">dumbmodel</a>
     </div>
   </nav>
   <p class="site-footer__attribution">Scores and stats from stats.nba.com and ESPN · A <a href="https://dumbmodel.com">dumbmodel</a> project</p>
 </footer>
 <!-- /footer:stamped -->
 
-<script defer src="/assets/site-nav.js?v=e4da7552"></script>
+<script defer src="/assets/site-nav.js?v=7410b996"></script>
 <script defer src="/assets/vh-analytics.js?v=d838a3e1"></script>
 <script defer src="/assets/vh-peers.js?v=860629b9"></script>
 <script defer src="/assets/served-constants.js?v=8ba12340"></script>

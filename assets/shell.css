@@ -329,3 +329,13 @@ html[data-theme="dark"] .site-nav__theme .moon{ display: inline; }
 .site-nav__noscript{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;padding:12px}
 .site-nav__noscript a{font:600 12.5px/1.5 var(--font-text);color:var(--fg-2);text-decoration:none;white-space:nowrap}
 .site-nav__noscript a:hover{color:var(--fg)}
+
+/* UX IA 2026-12-31: four hubs, grouped drawer, 44px targets, quiet footer */
+.site-nav__slot,.site-nav__jump,.site-nav__theme,.site-nav__sound{min-height:44px;min-width:44px}
+.site-nav__streak{margin-left:6px;font-size:11px}
+.explore-group{list-style:none;grid-column:1/-1}
+.explore-group__title{display:block;font:700 11px var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3);padding:10px 2px 4px}
+.explore-group__list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2)}
+.site-footer__sitemap{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.site-footer__sitemap a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
+@media(max-width:700px){.explore-group__list{grid-template-columns:1fr}.site-nav__slots{gap:2px}.site-nav__slot,.site-nav__slot.site-nav__link{padding:0 7px}}

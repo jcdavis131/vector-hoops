@@ -171,6 +171,7 @@
       '<div class="share-row">' +
       '<button type="button" class="arcade-btn arcade-btn--primary" id="share-btn">Copy share text + link</button>' +
       '<button type="button" class="arcade-btn" id="again-btn">Draft again</button>' +
+      '<a class="arcade-btn" href="/play">Next game: Daily Court</a><a class="arcade-btn" href="/#atlas">See why on The Map</a>' +
       '<span class="share-row__status" id="share-status" role="status"></span></div></section>';
     $('share-btn').addEventListener('click', function () {
       var text = shareText + ' ' + shareUrl;
@@ -185,7 +186,9 @@
     try { history.replaceState(null, '', shareUrl); } catch (e) {}
   }
 
-  function boot() {
+  var coachNotes={fan:'Fan view: pick five, see the grade.',youth:'Youth coach: does every job have an owner — scorer, passer, rebounder, defender, shooter? Praise the job, not just the name.',hs:'HS coach: check spacing (shooting), help defense, and a second ball-handler against pressure.',pro:'College/Pro: coverage schemes, switchability and impact — weakest job is where opponents hunt you.'};
+  function wireCoach(){document.querySelectorAll('[data-coach]').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('[data-coach]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});$('coach-note').textContent=coachNotes[b.getAttribute('data-coach')];try{localStorage.setItem('vh.coachLevel',b.getAttribute('data-coach'))}catch(e){}})});var ew=$('easy-words');if(ew)ew.addEventListener('click',function(){var on=ew.getAttribute('aria-pressed')!=='true';ew.setAttribute('aria-pressed',on?'true':'false');document.body.classList.toggle('easy-words',on);try{localStorage.setItem('vh.easyWords',on?'1':'0')}catch(e){}});var pr=$('print-lineup');if(pr)pr.addEventListener('click',function(){window.print()});}
+  function boot() { wireCoach();
     var params = new URLSearchParams(location.search);
     fetch('/assets/arcade_pool.json?v=0959ad37')
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })

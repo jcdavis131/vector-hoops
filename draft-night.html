@@ -24,16 +24,16 @@
 <link rel="manifest" href="/manifest.json"/>
 <link rel="stylesheet" href="/assets/fonts.css?v=8f376b2a"/>
 <link rel="stylesheet" href="/assets/atlas.css?v=8c6baebb"/>
-<link rel="stylesheet" href="/assets/shell.css?v=54635643"/>
-<link rel="stylesheet" href="/assets/arcade.css?v=64bd6af2"/>
+<link rel="stylesheet" href="/assets/shell.css?v=c1f43306"/>
+<link rel="stylesheet" href="/assets/arcade.css?v=afb9fef0"/>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
-<noscript><p class="noscript-note">This cabinet needs JavaScript to deal the draft. The <a href="/methods">methods</a> are readable without it.</p></noscript>
+<noscript><p class="noscript-note">This game needs JavaScript to deal the draft. The <a href="/methods">methods</a> are readable without it.</p></noscript>
 <nav class="site-nav" data-active="/draft-night" aria-label="Vector Hoops site"></nav>
 <main id="main" class="game-main">
   <header class="game-hero">
-    <div class="game-hero__eyebrow">Draft Night · the flagship cabinet</div>
+    <div class="game-hero__eyebrow">Draft Night · the flagship game</div>
     <h1>Draft your five.</h1>
     <p class="game-hero__lede">The slot deals three names at every position — current NBA by default. Pick one, spend your one reroll wisely, and get graded on how alike they play and whether every job is covered.</p>
   </header>
@@ -42,59 +42,44 @@
     <button type="button" data-mode="daily" aria-pressed="false">Daily seed</button>
     <button type="button" data-mode="alltime" aria-pressed="false">All-Time</button>
   </div>
+  <div class="game-modes" role="group" aria-label="Coach and reading level">
+    <button type="button" data-coach="fan" aria-pressed="true">Fan</button>
+    <button type="button" data-coach="youth" aria-pressed="false">Coach · Youth</button>
+    <button type="button" data-coach="hs" aria-pressed="false">Coach · HS</button>
+    <button type="button" data-coach="pro" aria-pressed="false">Coach · College/Pro</button>
+    <button type="button" id="easy-words" aria-pressed="false">Easy words</button>
+    <button type="button" id="print-lineup">Print lineup</button>
+  </div>
+  <p class="game-note" id="coach-note" aria-live="polite">Fan view: pick five, see the grade. Coach views explain jobs covered in your level&rsquo;s language.</p>
   <p class="game-status" id="draft-status" aria-live="polite"></p>
   <div class="drafted-five" id="drafted-five" aria-label="Your drafted five"></div>
   <div id="slot-slot" aria-live="polite"><p class="game-note">Dealing the slot…</p></div>
   <div id="grade-slot"></div>
   <p class="game-note" id="pool-note"></p>
-  <p class="game-note">How the grade works: <b>cohesion</b> is the mean style similarity between your five
+  <p class="game-note">How the grade works: <b>cohesion</b> (plays well together) is the mean style similarity between your five
   players' 14-stat style vectors (era-normalized per-100 stats — how alike they play);
   <b>coverage</b> checks that somebody actually does each job — scoring, playmaking, rebounding,
   defense, outside shooting, impact. Projected wins is a toy line from the blended grade, not a
   forecast. Same seed, same deal: share yours and make someone beat it.
-  More cabinets in the <a href="/games">arcade</a>.</p>
+  More games in <a href="/games">Play</a>.</p>
 </main>
 <!-- footer:stamped -->
 <footer class="site-footer">
   <nav class="site-footer__sitemap" aria-label="Sitemap">
     <div class="site-footer__col">
-      <span class="site-footer__col-title">Play</span>
-      <a href="/draft-night">Draft Night</a>
-      <a href="/eigen-clash">Eigen Clash</a>
-      <a href="/forecast-lab">Forecast Lab</a>
-      <a href="/play">Daily Court</a>
-      <a href="/map-guess">Map Hunt</a>
-      <a href="/twenty-questions">Twenty Questions</a>
-      <a href="/play/era-crossed">Era Crossed</a>
-      <a href="/replay">Pixel Replay</a>
-    </div>
-    <div class="site-footer__col">
-      <span class="site-footer__col-title">Explore</span>
-      <a href="/live">Live</a>
-      <a href="/schedule">Schedule</a>
+      <a href="/games">Play</a>
+      <a href="/#atlas">The Map</a>
       <a href="/players">Players</a>
-      <a href="/seasons">Seasons</a>
-      <a href="/teams">Teams</a>
-      <a href="/games">Arcade</a>
-      <a href="/compare">Compare</a>
-      <a href="/insights">Insights</a>
-      <a href="/twin-network">Twin Networks</a>
-      <a href="/playoff-runs">Playoff Runs</a>
-      <a href="/taxonomy">Taxonomy</a>
-      <a href="/guide">Guide</a>
-    </div>
-    <div class="site-footer__col">
-      <span class="site-footer__col-title">How it works</span>
-      <a href="/methods">Methods</a>
-      <a href="/models/mtnn-v5">Models</a>
-      <a href="https://github.com/jcdavis131/vector-hoops" rel="noopener">Source on GitHub</a>
+      <a href="/guide">Learn</a>
+      <a href="https://github.com/jcdavis131/vector-hoops" rel="noopener">GitHub</a>
+      <a href="https://dumbmodel.com" rel="noopener">dumbmodel</a>
     </div>
   </nav>
   <p class="site-footer__attribution">Scores and stats from stats.nba.com and ESPN · A <a href="https://dumbmodel.com">dumbmodel</a> project</p>
 </footer>
 <!-- /footer:stamped -->
-<script defer src="/assets/site-nav.js?v=e4da7552"></script>
+<script defer src="/assets/site-nav.js?v=7410b996"></script>
 <script defer src="/assets/arcade-core.js?v=e6b5342f"></script>
-<script defer src="/assets/draft-night.js?v=7f83e8bf"></script>
+<script defer src="/assets/draft-night.js?v=6fa95cf7"></script>
 </body>
 </html>

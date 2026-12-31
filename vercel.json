@@ -504,6 +504,26 @@
       "source": "/lab",
       "destination": "/methods",
       "permanent": true
+    },
+    {
+      "source": "/props-lab",
+      "destination": "/forecast-lab",
+      "permanent": true
+    },
+    {
+      "source": "/hoops",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/arcade",
+      "destination": "/games",
+      "permanent": true
+    },
+    {
+      "source": "/cabinets",
+      "destination": "/games",
+      "permanent": true
     }
   ]
 }

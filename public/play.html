@@ -21,7 +21,7 @@
 <link rel="manifest" href="/manifest.json"/>
 <link rel="stylesheet" href="assets/fonts.css?v=8f376b2a"/>
 <link rel="stylesheet" href="/assets/atlas.css?v=8c6baebb"/>
-<link rel="stylesheet" href="/assets/shell.css?v=54635643"/>
+<link rel="stylesheet" href="/assets/shell.css?v=c1f43306"/>
 <link rel="stylesheet" href="/assets/game.css?v=ce2196f1"/>
 </head><body class="game game--play">
 <a class="skip-link" href="#main">Skip to content</a>
@@ -98,6 +98,7 @@
     <div id="guesses"></div><p class="small-mono guess-note">Style similarity (0&ndash;100) &mdash; a closeness score, not a percentage of anything &mdash; between your guess and the target. Era-adjusted, so a 90s big can match a modern one. Details in Methods. #rank is where your guess ranks among this season’s eligible players.</p><div id="result"></div>
   </div>
 
+  <p class="game-note play-first-note"><b>How to play, in one line:</b> name each past All-Star&rsquo;s closest modern twin in six guesses — warmer/colder after each. Full rules under How to play above.</p>
   <div id="map-wrap" class="card--void"><div id="play-map" class="play-map" data-variant="game" role="group" aria-label="The player map: every guess lands as a ring, the mystery past All-Star is the marked point"></div></div>
 
   <div class="card" id="daily-court" hidden>
@@ -131,47 +132,23 @@
 <script src="assets/error-boundary.js?v=2fa63abe"></script>
 <script src="assets/keyboard-a11y.js?v=56857206"></script>
 <script src="assets/toast.js?v=06285043"></script>
-<script src="assets/site-nav.js?v=e4da7552" defer></script>
+<script src="assets/site-nav.js?v=7410b996" defer></script>
 <script src="assets/pwa-install.js?v=b954d9d1" defer></script><script src="assets/audio.js?v=52cfa0d8" defer></script><script src="assets/pixel-avatar.js?v=6216d2ba" defer></script><script src="assets/team-logo.js?v=864a7981" defer></script><script src="assets/viral-share.js?v=b0005cae" defer></script><script src="assets/daily-ledger.js?v=4d0840fa" defer></script><script src="assets/past-modern-game.js?v=96ac2ed8" defer></script><script src="assets/served-constants.js?v=8ba12340" defer></script><script src="/assets/twin-bands.js?v=0a191313" defer></script><script src="/assets/twin-explainer.js?v=959b4c2a" defer></script>
 <script src="/assets/embed-3d.js?v=ef5fd894" defer></script>
 <script src="assets/game-mechanics.js?v=f29d5fc5" defer></script>
-<script src="assets/play-engine.js?v=f5f05ca8"></script>
+<script src="assets/play-engine.js?v=86575d41"></script>
 <script src="assets/engagement.js?v=e096979f" defer></script>
 <script src="assets/inline-play.js?v=81a5dee8"></script>
 <!-- footer:stamped -->
 <footer class="site-footer">
   <nav class="site-footer__sitemap" aria-label="Sitemap">
     <div class="site-footer__col">
-      <span class="site-footer__col-title">Play</span>
-      <a href="/draft-night">Draft Night</a>
-      <a href="/eigen-clash">Eigen Clash</a>
-      <a href="/forecast-lab">Forecast Lab</a>
-      <a href="/play">Daily Court</a>
-      <a href="/map-guess">Map Hunt</a>
-      <a href="/twenty-questions">Twenty Questions</a>
-      <a href="/play/era-crossed">Era Crossed</a>
-      <a href="/replay">Pixel Replay</a>
-    </div>
-    <div class="site-footer__col">
-      <span class="site-footer__col-title">Explore</span>
-      <a href="/live">Live</a>
-      <a href="/schedule">Schedule</a>
+      <a href="/games">Play</a>
+      <a href="/#atlas">The Map</a>
       <a href="/players">Players</a>
-      <a href="/seasons">Seasons</a>
-      <a href="/teams">Teams</a>
-      <a href="/games">Arcade</a>
-      <a href="/compare">Compare</a>
-      <a href="/insights">Insights</a>
-      <a href="/twin-network">Twin Networks</a>
-      <a href="/playoff-runs">Playoff Runs</a>
-      <a href="/taxonomy">Taxonomy</a>
-      <a href="/guide">Guide</a>
-    </div>
-    <div class="site-footer__col">
-      <span class="site-footer__col-title">How it works</span>
-      <a href="/methods">Methods</a>
-      <a href="/models/mtnn-v5">Models</a>
-      <a href="https://github.com/jcdavis131/vector-hoops" rel="noopener">Source on GitHub</a>
+      <a href="/guide">Learn</a>
+      <a href="https://github.com/jcdavis131/vector-hoops" rel="noopener">GitHub</a>
+      <a href="https://dumbmodel.com" rel="noopener">dumbmodel</a>
     </div>
   </nav>
   <p class="site-footer__attribution">Scores and stats from stats.nba.com and ESPN · A <a href="https://dumbmodel.com">dumbmodel</a> project</p>

@@ -1063,7 +1063,7 @@
       }
       try{ localStorage.setItem('vh.onboardSeenV3','1'); }catch{}
     }
-    if(!onboardSeen){ setTimeout(openOnboard, 700); }
+    /* Play first: teach inline, modal only on How to play. */
     $('#btn-howto')?.addEventListener('click', openOnboard);
     $('#btn-onboard-close')?.addEventListener('click', closeOnboard);
     $('#btn-onboard-play')?.addEventListener('click', ()=>{ closeOnboard(); $('#guess-input')?.focus(); });

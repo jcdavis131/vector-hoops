@@ -176,17 +176,10 @@ def nav_list(js: str, name: str) -> list[dict[str, str]]:
 
 
 def columns(explore: list[dict[str, str]], games: list[dict[str, str]]) -> list[tuple[str, list[tuple[str, str]]]]:
-    """(title, [(href, label), ...]) for the three sitemap columns."""
-    game_hrefs = {g["href"] for g in games}
-    play = [(g["href"], g["label"]) for g in games]
-    explore_col = [
-        (e["href"], e["label"])
-        for e in explore
-        if e["href"] not in BRAND_HREFS and e["href"] not in game_hrefs and e["href"] not in HOW_HREFS
-    ]
-    how = [(e["href"], e["label"]) for e in explore if e["href"] in HOW_HREFS]
-    how.append((SOURCE_URL, "Source on GitHub"))
-    return [("Play", play), ("Explore", explore_col), ("How it works", how)]
+    """One quiet row: the four hubs plus source/project. Drawer carries depth."""
+    return [("", [("/games", "Play"), ("/#atlas", "The Map"), ("/players", "Players"),
+                    ("/guide", "Learn"), (SOURCE_URL, "GitHub"),
+                    ("https://dumbmodel.com", "dumbmodel")])]
 
 
 def link(href: str, label: str) -> str:
@@ -199,7 +192,7 @@ def render(explore: list[dict[str, str]], games: list[dict[str, str]]) -> str:
     lines = [BEGIN, '<footer class="site-footer">', '  <nav class="site-footer__sitemap" aria-label="Sitemap">']
     for title, links in columns(explore, games):
         lines.append('    <div class="site-footer__col">')
-        lines.append(f'      <span class="site-footer__col-title">{html.escape(title)}</span>')
+        lines.append(f'      <span class="site-footer__col-title">{html.escape(title)}</span>') if title else None
         lines.extend(f"      {link(href, label)}" for href, label in links)
         lines.append("    </div>")
     lines += ["  </nav>", f'  <p class="site-footer__attribution">{ATTRIBUTION}</p>', "</footer>", END]

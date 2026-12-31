@@ -142,3 +142,5 @@
 @media (prefers-reduced-motion:reduce){
   .cabinet:hover, .player-card:hover{ transform:none; }
 }
+
+/* UX IA */ .game-modes button,.arcade-btn,.player-card{min-height:44px} body.easy-words{font-size:18px;line-height:1.65} @media print{.site-nav,.site-footer,.game-modes{display:none!important}}
