@@ -64,16 +64,12 @@ def page(body: str) -> str:
 @pytest.fixture
 def site(tmp_path: Path) -> Path:
     (tmp_path / "assets").mkdir()
-    (tmp_path / "assets" / "site-nav.js").write_text(
-        SITE_NAV, encoding="utf-8", newline="\n"
-    )
+    (tmp_path / "assets" / "site-nav.js").write_text(SITE_NAV, encoding="utf-8", newline="\n")
     (tmp_path / "play").mkdir()
     (tmp_path / "insights").mkdir()
     # a legacy footer to replace; a page with no footer at all (one-line </body></html>);
     # a stamped block gone stale; the deferred pages; a generated stub
-    (tmp_path / "legacy.html").write_text(
-        page(LEGACY + '\n<script src="x.js"></script>\n'), encoding="utf-8"
-    )
+    (tmp_path / "legacy.html").write_text(page(LEGACY + '\n<script src="x.js"></script>\n'), encoding="utf-8")
     (tmp_path / "bare.html").write_text(page(""), encoding="utf-8")
     stale = f'{sf.BEGIN}\n<footer class="site-footer">old</footer>\n{sf.END}\n'
     (tmp_path / "play" / "game.html").write_text(page(stale), encoding="utf-8")
@@ -102,14 +98,10 @@ def test_lists_parse_tolerantly(site: Path) -> None:
         "/methods",
         "/models/mtnn-v5",
     ]
-    assert (
-        explore[2]["desc"] == "Live companion [beta]"
-    )  # a ] inside a string does not end the array
+    assert explore[2]["desc"] == "Live companion [beta]"  # a ] inside a string does not end the array
     assert explore[3]["label"] == "Twin Networks"
     assert [g["label"] for g in games] == ["Daily Court", "Map Hunt", "Pixel Replay"]
-    assert (
-        sf.nav_list("var X = [ { href: '/a', label: 'A' }", "X") == []
-    )  # never closes
+    assert sf.nav_list("var X = [ { href: '/a', label: 'A' }", "X") == []  # never closes
     assert sf.nav_list("nothing here", "GAMES") == []
 
 
@@ -117,14 +109,10 @@ def test_unreadable_entry_is_refused_not_dropped() -> None:
     nested = "var X = [\n  { href: '/a', label: 'A' },\n  { href: '/b', label: 'B', meta: { k: 1 } }\n];"
     with pytest.raises(ValueError, match="parsed 1 of 2"):
         sf.nav_list(nested, "X")
-    brace = (
-        "var X = [\n  { href: '/a', label: 'A' },\n  { href: '/b', label: 'B }' }\n];"
-    )
+    brace = "var X = [\n  { href: '/a', label: 'A' },\n  { href: '/b', label: 'B }' }\n];"
     with pytest.raises(ValueError, match="parsed 1 of 2"):
         sf.nav_list(brace, "X")
-    unquoted = (
-        "var X = [\n  { href: '/a', label: 'A' },\n  { href: PATH, label: 'B' }\n];"
-    )
+    unquoted = "var X = [\n  { href: '/a', label: 'A' },\n  { href: PATH, label: 'B' }\n];"
     with pytest.raises(ValueError, match="parsed 1 of 2"):
         sf.nav_list(unquoted, "X")
 
@@ -172,9 +160,7 @@ def test_insert_replace_and_lf(site: Path) -> None:
     legacy = (site / "legacy.html").read_text(encoding="utf-8")
     assert "MTNN" not in legacy and '<script src="x.js"></script>' in legacy
     bare = (site / "bare.html").read_text(encoding="utf-8")
-    assert bare.endswith(
-        f"{sf.END}\n</body></html>\n"
-    )  # inserted before the one-line </body></html>
+    assert bare.endswith(f"{sf.END}\n</body></html>\n")  # inserted before the one-line </body></html>
     game = (site / "play" / "game.html").read_text(encoding="utf-8")
     assert ">old</footer>" not in game and game.count(sf.BEGIN) == 1
 
@@ -184,9 +170,7 @@ def test_no_page_is_deferred() -> None:
     assert sf.DEFER == {}
 
 
-def test_check_fails_on_drift_and_stamp_repairs(
-    site: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_check_fails_on_drift_and_stamp_repairs(site: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert sf.main(["--root", str(site), "--check"]) == 1  # nothing stamped yet
     assert sf.main(["--root", str(site)]) == 0
     assert sf.main(["--root", str(site), "--check"]) == 0
@@ -194,17 +178,13 @@ def test_check_fails_on_drift_and_stamp_repairs(
     assert sf.main(["--root", str(site)]) == 0
     assert (site / "legacy.html").read_bytes() == first  # idempotent
 
-    drifted = (
-        (site / "bare.html").read_text(encoding="utf-8").replace(">Play<", ">Plays<")
-    )
+    drifted = (site / "bare.html").read_text(encoding="utf-8").replace(">Play<", ">Plays<")
     (site / "bare.html").write_text(drifted, encoding="utf-8")
     capsys.readouterr()
     assert sf.main(["--root", str(site), "--check"]) == 1
     out = capsys.readouterr().out
     assert "bare.html" in out and "legacy.html" not in out and "stamp_footer.py" in out
-    assert "Plays" in (site / "bare.html").read_text(
-        encoding="utf-8"
-    )  # --check wrote nothing
+    assert "Plays" in (site / "bare.html").read_text(encoding="utf-8")  # --check wrote nothing
 
     assert sf.main(["--root", str(site)]) == 0
     assert sf.main(["--root", str(site), "--check"]) == 0
@@ -216,14 +196,10 @@ def test_crlf_checkout_compares_clean(site: Path) -> None:
     (site / "bare.html").write_bytes(lf.replace(b"\n", b"\r\n"))
     assert sf.main(["--root", str(site), "--check"]) == 0
     assert sf.main(["--root", str(site)]) == 0
-    assert (
-        b"\r\n" in (site / "bare.html").read_bytes()
-    )  # an up-to-date page is not rewritten
+    assert b"\r\n" in (site / "bare.html").read_bytes()  # an up-to-date page is not rewritten
 
 
-def test_unreadable_list_aborts_before_writing(
-    site: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_unreadable_list_aborts_before_writing(site: Path, capsys: pytest.CaptureFixture[str]) -> None:
     nav = site / "assets" / "site-nav.js"
     before = snapshot(site)
     nav.write_text(SITE_NAV.replace("var GAMES", "var NOT_GAMES"), encoding="utf-8")
@@ -238,27 +214,19 @@ def test_unreadable_list_aborts_before_writing(
 
 
 def test_page_without_body_fails(site: Path) -> None:
-    (site / "broken.html").write_text(
-        "<html><p>no body tag</p></html>", encoding="utf-8"
-    )
+    (site / "broken.html").write_text("<html><p>no body tag</p></html>", encoding="utf-8")
     assert sf.main(["--root", str(site)]) == 1
     assert sf.main(["--root", str(site), "--check"]) == 1
 
 
-def test_second_footer_fails_both_modes(
-    site: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_second_footer_fails_both_modes(site: Path, capsys: pytest.CaptureFixture[str]) -> None:
     twice = page(LEGACY + "\n<noscript><footer>plain</footer></noscript>\n")
     (site / "twice.html").write_text(twice, encoding="utf-8")
     assert sf.main(["--root", str(site)]) == 1
     assert "twice.html: 2 <footer>" in capsys.readouterr().out
-    assert (site / "twice.html").read_text(
-        encoding="utf-8"
-    ) == twice  # refused, not half-stamped
+    assert (site / "twice.html").read_text(encoding="utf-8") == twice  # refused, not half-stamped
     assert sf.main(["--root", str(site), "--check"]) == 1
-    assert (site / "legacy.html").read_text(encoding="utf-8").count(
-        sf.BEGIN
-    ) == 1  # the others still stamped
+    assert (site / "legacy.html").read_text(encoding="utf-8").count(sf.BEGIN) == 1  # the others still stamped
 
 
 def test_repo_site_nav_parses() -> None:
