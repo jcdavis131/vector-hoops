@@ -1,0 +1,80 @@
+"""Every game of a season, and the teams that played it."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+from datafactory.contracts import TABLES, Row
+from datafactory.releases import number, season_csv
+from datafactory.source import Check, Job, Source
+
+SEASON_TYPE = {
+    "001": "preseason",
+    "002": "regular",
+    "003": "all-star",
+    "004": "playoffs",
+    "005": "play-in",
+    "006": "cup-final",
+}
+COLUMNS = ("game_id", "game_date", "home_team_id", "home_team_abbreviation", "home_team_name", "home_pts")
+FULL_SEASON = {1998: 725, 2011: 990, 2019: 1059, 2020: 1080}  # seasons cut short, by start year
+TEAMS = {**dict.fromkeys(range(1995, 2004), 29), **dict.fromkeys(range(2004, 2100), 30)}
+
+
+def parse(job: Job) -> dict[str, list[Row]]:
+    games: list[Row] = []
+    teams: dict[int, Row] = {}
+    nba = TABLES["games"].columns["home_team_id"]
+    for r in season_csv(job, "nba_stats_schedules", "nba_schedule_{year}.csv.gz", COLUMNS):
+        ids = {side: int(r[f"{side}_team_id"]) for side in ("home", "away")}
+        if any(nba.problem(i) for i in ids.values()):
+            job.skip("a side is not an NBA team")
+            continue
+        if not r["home_pts"]:
+            job.skip("not played yet")
+            continue
+        games.append(
+            {
+                "game_id": r["game_id"],
+                "season": job.batch,
+                "season_type": SEASON_TYPE.get(r["game_id"][:3]),
+                "game_date": r["game_date"],
+                "home_team_id": ids["home"],
+                "away_team_id": ids["away"],
+                "home_pts": number(r["home_pts"]),
+                "away_pts": number(r["away_pts"]),
+            }
+        )
+        for side, team_id in ids.items():
+            teams[team_id] = {
+                "team_id": team_id,
+                "season": job.batch,
+                "abbreviation": r[f"{side}_team_abbreviation"],
+                "name": r[f"{side}_team_name"],
+            }
+    return {"games": games, "team_seasons": list(teams.values())}
+
+
+def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
+    start = int(job.batch[:4])
+    n_teams = len(tables["team_seasons"])
+    regular = [g for g in tables["games"] if g["season_type"] == "regular"]
+    inside = [g for g in tables["games"] if f"{start}-07-01" <= g["game_date"] <= f"{start + 1}-10-31"]
+    most = FULL_SEASON.get(start, TEAMS[start] * 41)
+    return [
+        Check("right number of teams", n_teams == TEAMS[start], f"{n_teams} teams, expected {TEAMS[start]}"),
+        Check(
+            "no tied games",
+            all(g["home_pts"] != g["away_pts"] for g in regular),
+            f"{len(regular):,} regular-season games",
+        ),
+        Check("not more games than a full season", len(regular) <= most, f"{len(regular):,} of {most:,}"),
+        Check(
+            "dates fall inside the season",
+            len(inside) == len(tables["games"]),
+            f"{len(inside):,} of {len(tables['games']):,}",
+        ),
+    ]
+
+
+SOURCE = Source("nba_schedule", "NBA schedule and results", ("games", "team_seasons"), parse, checks)
