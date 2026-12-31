@@ -1,7 +1,7 @@
 """Season statistics of every player and team, added up from the box scores.
 
 The league's own season table, already in this repository, is the second opinion
-once a season is over. During a season the sums still have to agree.
+for the seasons it covers. The sums have to agree in every season.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from seasons import is_final
+from seasons import LAST_SEASON, is_final
 
 from datafactory.contracts import BOX
 from datafactory.source import Check, Job, Source, share_check
@@ -72,11 +72,11 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
         share_check("half of all results are wins", wins, len(kinds), 1.0),
         share_check("points scored equal points allowed", scored, len(kinds), 1.0),
     ]
-    if is_final(job.batch):
+    if job.batch <= LAST_SEASON:
         out += _against_the_league(job, players)
-        if int(job.batch[:4]) not in (1998, 2011, 2012, 2019, 2020):
-            regular = [t for t in teams if t["season_type"] == "regular"]
-            out.append(share_check("82 games each", sum(t["games"] == 82 for t in regular), len(regular), 1.0))
+    if is_final(job.batch) and int(job.batch[:4]) not in (1998, 2011, 2012, 2019, 2020):
+        regular = [t for t in teams if t["season_type"] == "regular"]
+        out.append(share_check("82 games each", sum(t["games"] == 82 for t in regular), len(regular), 1.0))
     return out
 
 

@@ -81,6 +81,8 @@ A run with several faults gives the first of 4, 1, 2, 3.
 - `roster_spots` 2025-26 has no Lakers or Hornets; the published file lacks them. It lists only end-of-season rosters.
 - 65 preseason games of 2025-26 have no box score, and nine games have no rotations.
 - During a season the publisher updates each file on its own day. Games of the last 7 days may be missing; anything older fails the check.
+- Nothing checks a season after 2025-26 against the league's own totals; only the sums inside our data are checked.
+- Tracking averages have no allowed source after 2025-26.
 - 197 of 2,626 team-games of 2025-26 have no pair margins: players were swapped between free throws while the clock stood still, so the order cannot be recovered, or the result differs from the box score. Their times are exact.
 - There is one photo for each of 509 of 582 players, not one per season. `restrictions` marks files where the person's own rights apply.
 - Wikipedia did not exist before 2001, so early seasons have no text.

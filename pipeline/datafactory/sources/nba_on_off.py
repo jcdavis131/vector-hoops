@@ -40,8 +40,9 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
     }
     box = {(p["game_id"], p["player_id"]): p for p in job.rows("player_games")}
     must = due(job)
-    expected = [k for k in box if k[0] in must]
     here = {(r["game_id"], r["player_id"]) for r in rows}
+    must |= {game for game, _ in here}  # a game that is here must be here whole
+    expected = [k for k in box if k[0] in must]
     points = sum(r["pts_on"] + r["pts_off"] == team_pts.get((r["game_id"], r["team_id"])) for r in rows)
     both = [(r, box[k]) for r in rows if (k := (r["game_id"], r["player_id"])) in box]
     minutes = sum(abs(r["minutes_on"] * 60 - p["seconds"]) <= 60 for r, p in both)

@@ -48,7 +48,15 @@ from datafactory.runner import (  # noqa: E402
     run_batch,
 )
 from datafactory.source import Check, Job, Source, load_sources, share_check  # noqa: E402
-from datafactory.sources import nba_box_scores, nba_rosters, nba_rotations, nba_shots, wikipedia_bios  # noqa: E402
+from datafactory.sources import (  # noqa: E402
+    nba_box_scores,
+    nba_on_off,
+    nba_rosters,
+    nba_rotations,
+    nba_schedule,
+    nba_shots,
+    wikipedia_bios,
+)
 from datafactory.wikitext import plain  # noqa: E402
 from ingest import BlockedError, FetchError  # noqa: E402
 
@@ -541,6 +549,61 @@ def test_the_newest_games_of_a_running_season_may_still_be_on_their_way(lake, mo
     monkeypatch.setattr("datafactory.releases.is_final", lambda season: over)
     source = Source("child", "C", ("team_seasons",), lambda job: {}, lambda job, t: [], needs=("games",))
     assert due(Job(source, SEASON, lake, None)) == {f"002250000{i}" for i in expected}
+
+
+def on_off_rows(game_id: str, players: range) -> list[dict]:
+    margin = {"minutes_on": 24.0, "minutes_off": 24.0, "pts_on": 60, "pts_off": 65, "opp_pts_on": 60}
+    return [{"game_id": game_id, "player_id": p, "team_id": HOME, **margin} for p in players]
+
+
+def test_a_recent_game_may_be_missing_from_on_off_but_never_half_there(lake, monkeypatch):
+    late, old = game(2, "2025-12-30"), game(1, "2025-12-01")
+    box = [
+        {"game_id": g["game_id"], "player_id": p, "seconds": 1440, "plus_minus": 0}
+        for g in (old, late)
+        for p in range(10)
+    ]
+    job = Job(nba_on_off.SOURCE, SEASON, lake, None)
+    monkeypatch.setattr(job, "rows", lambda table: {"games": [old, late], "player_games": box}[table])
+    monkeypatch.setattr("datafactory.releases.is_final", lambda season: False)
+
+    def here(late_players: int) -> bool:
+        rows = on_off_rows(old["game_id"], range(10)) + on_off_rows(late["game_id"], range(late_players))
+        checks = nba_on_off.checks(job, {"on_off_games": rows})
+        return next(c.ok for c in checks if c.name == "players who played are here")
+
+    assert (here(0), here(5), here(10)) == (True, False, True)
+
+
+@pytest.mark.parametrize(("overdue", "ok"), [(5, True), (6, False)])
+def test_a_schedule_that_stops_being_updated_is_noticed(lake, monkeypatch, overdue, ok):
+    monkeypatch.setattr("datafactory.sources.nba_schedule.is_final", lambda season: False)
+    job = Job(nba_schedule.SOURCE, SEASON, lake, None)
+    job.skipped[nba_schedule.OVERDUE] = overdue
+    checks = nba_schedule.checks(job, {"games": [game()], "team_seasons": []})
+    assert next(c.ok for c in checks if c.name == "results keep coming") is ok
+
+
+def test_a_result_is_overdue_a_week_after_its_game(lake, monkeypatch):
+    names = {
+        f"{s}_team_{k}": v
+        for s, i in (("home", HOME), ("away", AWAY))
+        for k, v in {"id": i, "abbreviation": "A", "name": "B"}.items()
+    }
+    rows = [
+        {**names, "game_id": "0022500001", "game_date": day, "home_pts": "", "away_pts": ""}
+        for day in ("2025-12-20", "2025-12-29")
+    ]
+    monkeypatch.setattr(nba_schedule, "season_csv", lambda *a: rows)
+    job = Job(
+        nba_schedule.SOURCE,
+        SEASON,
+        lake,
+        None,
+        inputs=[{"file": f"{nba_schedule.RELEASE}.json", "fetched_at": "2025-12-31T00:00:00Z"}],
+    )
+    nba_schedule.parse(job)
+    assert dict(job.skipped) == {nba_schedule.OVERDUE: 1, "not played yet": 1}
 
 
 def test_a_new_season_opens_in_september():

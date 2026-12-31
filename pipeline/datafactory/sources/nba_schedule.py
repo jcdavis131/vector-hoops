@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from collections.abc import Mapping
 
 from seasons import is_final
 
 from datafactory.contracts import TABLES, Row
-from datafactory.releases import number, season_csv
+from datafactory.releases import LATE_DAYS, number, season_csv
 from datafactory.source import Check, Job, Source
 
 SEASON_TYPE = {
@@ -18,6 +19,8 @@ SEASON_TYPE = {
     "005": "play-in",
     "006": "cup-final",
 }
+RELEASE = "nba_stats_schedules"
+OVERDUE = "a week past its date with no result"
 COLUMNS = ("game_id", "game_date", "home_team_id", "home_team_abbreviation", "home_team_name", "home_pts")
 FULL_SEASON = {1998: 725, 2011: 990, 2012: 1229, 2019: 1059, 2020: 1080}  # seasons cut short, by start year
 TEAMS = {**dict.fromkeys(range(1995, 2004), 29), **dict.fromkeys(range(2004, 2100), 30)}
@@ -27,13 +30,13 @@ def parse(job: Job) -> dict[str, list[Row]]:
     games: list[Row] = []
     teams: dict[int, Row] = {}
     nba = TABLES["games"].columns["home_team_id"]
-    for r in season_csv(job, "nba_stats_schedules", "nba_schedule_{year}.csv.gz", COLUMNS):
+    for r in season_csv(job, RELEASE, "nba_schedule_{year}.csv.gz", COLUMNS):
         ids = {side: int(r[f"{side}_team_id"]) for side in ("home", "away")}
         if any(nba.problem(i) for i in ids.values()):
             job.skip("a side is not an NBA team")
             continue
         if not r["home_pts"]:
-            job.skip("not played yet")
+            job.skip(OVERDUE if r["game_date"] < _expected_by(job) else "not played yet")
             continue
         games.append(
             {
@@ -58,6 +61,12 @@ def parse(job: Job) -> dict[str, list[Row]]:
     return {"games": games, "team_seasons": list(teams.values())}
 
 
+def _expected_by(job: Job) -> str:
+    """Results of games before this day should be in, judged by when the publisher was last asked."""
+    asked = dt.date.fromisoformat(job.fetched_on(f"{RELEASE}.json"))
+    return (asked - dt.timedelta(days=LATE_DAYS)).isoformat()
+
+
 def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
     start = int(job.batch[:4])
     n_teams = len(tables["team_seasons"])
@@ -78,6 +87,7 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
             len(regular) == most if done else len(regular) <= most,
             f"{len(regular):,} of {most:,}",
         ),
+        Check("results keep coming", done or job.skipped[OVERDUE] <= 5, f"{job.skipped[OVERDUE]} overdue"),
         Check("playoffs are there once the season is over", playoffs >= 60 or not done, f"{playoffs} playoff games"),
         Check(
             "dates fall inside the season",
