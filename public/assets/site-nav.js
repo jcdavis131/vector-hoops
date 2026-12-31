@@ -221,16 +221,20 @@
     }
     try {
       var c = sessionStorage.getItem('vh_nav_live');
-      if (c) { var o = JSON.parse(c); if (Date.now() - o.t < 90000) { set(o.on); return; } }
+      if (c) { var o = JSON.parse(c); var ttl = (o.err === 403 || o.err === 429) ? 600000 : 90000;
+        if (Date.now() - o.t < ttl) { set(o.on); return; } }
     } catch (e) {}
     fetch('/api/espn/scoreboard')
-      .then(function (r) { if (!r.ok) throw new Error('scoreboard ' + r.status); return r.json(); })
+      .then(function (r) { if (!r.ok) { var e = new Error('scoreboard ' + r.status); e.status = r.status; throw e; } return r.json(); })
       .then(function (d) {
         var on = (d.events || []).some(function (e) { return e.status && e.status.type && e.status.type.state === 'in'; });
         set(on);
         try { sessionStorage.setItem('vh_nav_live', JSON.stringify({ on: on, t: Date.now() })); } catch (e) {}
       })
-      .catch(function () {});
+      .catch(function (e) {
+        set(false);
+        try { sessionStorage.setItem('vh_nav_live', JSON.stringify({ on: false, t: Date.now(), err: (e && e.status) || 0 })); } catch (e2) {}
+      });
   }
 
   // sound.js loads once per page, only when sound is on; the AudioContext is made inside a gesture (Safari)

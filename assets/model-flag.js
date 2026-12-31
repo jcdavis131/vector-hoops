@@ -16,7 +16,7 @@ function panel(){if(mode()!=='v7shadow')return;
   var avail=m&&m.artifact&&m.artifact.retrieved;
   d.innerHTML='<strong>New model preview (shadow — doesn\u2019t change your score)</strong><p>'+
    (m?('emb_v7 val top1 '+m.eval.val.top1+' \u00b7 test top1 '+m.eval.test.top1+' \u00b7 promotion not proven. '+
-   (avail?'Map uncertainty / post-grade / twins compare active.':'Bundle artifact pending retrieval from nugatron (sha 243590ee\u2026); champion serving, compare panels fail closed.'))
+   (avail?'Compare panels active.':'Artifact pending (sha 243590ee\u2026); champion serving.'))
    :'Shadow unavailable; champion serving.')+
    ' <a href="/models/emb-v7">Model card</a> \u00b7 <a href="?model=champion">Exit preview</a></p>';
   document.body.appendChild(d);});}

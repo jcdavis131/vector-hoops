@@ -345,3 +345,14 @@ def test_no_puzzle_for_another_day_offers_todays(tmp_path):
     html = _no_puzzle_message(tmp_path, "?day=2020-01-01")
     assert "There is no puzzle for 2020-01-01" in html
     assert 'href="/map-guess"' in html
+
+
+def test_invalid_day_falls_back_to_today_not_nan_encore(tmp_path):
+    html = _no_puzzle_message(tmp_path, "?day=garbage")
+    assert "There is no puzzle for 2026-11-25" in html
+    assert "garbage" not in html
+
+
+def test_impossible_day_falls_back_to_today(tmp_path):
+    html = _no_puzzle_message(tmp_path, "?day=2026-02-30")
+    assert "There is no puzzle for 2026-11-25" in html
