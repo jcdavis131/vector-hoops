@@ -17,7 +17,7 @@
  *   between frames, so there is no preserveDrawingBuffer hazard. We still
  *   capture inside requestAnimationFrame after a painted frame, so the
  *   export can never catch a pre-first-frame blank.
- * - Exposes window.VHAtlas { selectedPlayer, size, select, onSelect,
+ * - Exposes window.VHAtlas { selectedPlayer, size, load, select, onSelect,
  *   onReady, exportImage } — the subset home-tonight.js ("Surprise me")
  *   needs. project/dims/highlightTeam/setCap belonged to the cut 2D
  *   modules and are intentionally gone.
@@ -39,13 +39,14 @@
   var handle = null;            // Embed3D handle
   var booted = false;
   var N = 0, NAMES = [], SEASONS = [], SEASON_Y = [], ARCH = [];
-  var indexReady = false, indexWaiters = [];
+  var indexReady = false, indexLoading = false, indexWaiters = [];
   var peersReady = false;
   var selected = -1, twins = [];
   var selectWaiters = [], readyWaiters = [];
 
   /* ---------- data: decode names/seasons like the engine does ---------- */
   function decodeIndex(doc) {
+    indexLoading = false;
     var meta = doc.meta, names = meta.names || [], teams = meta.teams || [];
     var sBase = meta.season_base || 1996;
     var dn = doc.n, mc = doc.m, n = meta.n;
@@ -72,11 +73,13 @@
   function ensureIndex(cb) {
     if (indexReady) { if (cb) cb(); return; }
     if (cb) indexWaiters.push(cb);
-    if (indexWaiters.length > 1) return; // fetch already in flight
+    if (indexLoading) return; // fetch already in flight
+    indexLoading = true;
     fetch(EMBED_URL, { cache: 'force-cache' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(decodeIndex)
       .catch(function () {
+        indexLoading = false;
         indexWaiters = [];
         showError('The atlas data could not be loaded. Check your connection and try again.', function () {
           booted = false; handle = null;
@@ -165,6 +168,8 @@
     /* Concept overlay (per-point colors, direction arrow, home note) lives
        in assets/embed-3d-overlay.js, loaded by index.html alone. */
     if (handle && handle.attachOverlay && window.Embed3DOverlay) handle.attachOverlay(window.Embed3DOverlay);
+    /* "Surprise me" can pick before the map mounts: mark that pick now. */
+    if (selected >= 0) markSelection();
     /* Click-to-select needs NAMES/N, which only ensureIndex fills — and
        until now nothing called it on the boot path (only search focus/input
        did), so a tap before touching search silently selected nothing
@@ -195,16 +200,19 @@
     var name = NAMES[selected];
     twins = window.VHPeers.topK(selected, 3, function (i) { return NAMES[i] && NAMES[i] !== name; });
   }
+  /* Mark the current selection and its twins on the map, once it is mounted. */
+  function markSelection() {
+    if (!handle) return;
+    try {
+      handle.setSelected(selected);
+      handle.setHighlight(twins.map(function (t) { return t.id; }));
+    } catch (e) {}
+  }
   function select(i, opts) {
     opts = opts || {};
     selected = (i == null || i < 0 || i >= N) ? -1 : i;
     computeTwins();
-    if (handle) {
-      try {
-        handle.setSelected(selected);
-        handle.setHighlight(twins.map(function (t) { return t.id; }));
-      } catch (e) {}
-    }
+    markSelection();
     renderReadout();
     var live = $('atlas-live');
     if (live && selected >= 0) live.textContent = NAMES[selected] + ', ' + fmtSeason(SEASONS[selected]) + ' selected.';
@@ -398,6 +406,7 @@
   window.VHAtlas = {
     selectedPlayer: function () { return selected >= 0 ? { n: NAMES[selected], s: SEASONS[selected] } : null; },
     size: function () { return N; },
+    load: function (cb) { ensureIndex(cb); },
     select: function (i) { ensureIndex(function () { select(i); }); },
     onSelect: function (cb) { selectWaiters.push(cb); },
     onReady: function (cb) {
@@ -567,7 +576,7 @@
   }
 
   /* ---------- go ---------- */
-  ensurePeers(function () { if (selected >= 0) { computeTwins(); renderReadout(); } });
+  ensurePeers(function () { if (selected >= 0) { computeTwins(); markSelection(); renderReadout(); } });
   ensureArch(function () { if (selected >= 0) renderReadout(); });
   initSearch();
   initConceptPicker();

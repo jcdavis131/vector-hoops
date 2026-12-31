@@ -4,7 +4,7 @@
 .skip-link{
   position: absolute; left: 50%; top: 8px; z-index: 1000;
   transform: translate(-50%, -160%);
-  background: var(--block); color: var(--on-accent);
+  background: var(--fg); color: var(--bg);
   font: 600 var(--t-sm)/1 var(--font-text);
   padding: 12px 16px; border-radius: var(--radius);
   text-decoration: none;

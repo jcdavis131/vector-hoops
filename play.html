@@ -20,9 +20,9 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"/>
 <link rel="manifest" href="/manifest.json"/>
 <link rel="stylesheet" href="assets/fonts.css?v=8f376b2a"/>
-<link rel="stylesheet" href="/assets/atlas.css?v=a4b382f9"/>
-<link rel="stylesheet" href="/assets/shell.css?v=98d6bb3a"/>
-<link rel="stylesheet" href="/assets/game.css?v=9ac1b825"/>
+<link rel="stylesheet" href="/assets/atlas.css?v=8c6baebb"/>
+<link rel="stylesheet" href="/assets/shell.css?v=54635643"/>
+<link rel="stylesheet" href="/assets/game.css?v=ce2196f1"/>
 </head><body class="game game--play">
 <a class="skip-link" href="#main">Skip to content</a>
 <noscript><div role="alert" class="noscript-note">Daily Court needs JavaScript to deal the puzzles and draw the map.</div></noscript>
@@ -57,22 +57,6 @@
     </div>
     <div class="mode-desc" id="mode-desc">Daily Court: 5 fixed past All-Stars a day. Play any order; progress saves per slot.</div>
   </div>
-
-  <div class="card" id="daily-court" hidden>
-    <div class="court-top">
-      <div><div class="small-mono"><span id="court-mode-name">Daily Court</span> — <span id="court-day-label">Today</span></div><h2 class="hd"><span id="court-solved">0</span><span id="court-total">/5</span> solved • <span id="court-guesses">0</span> <span id="court-guesses-word">guesses</span></h2></div>
-      <div class="court-top__actions"><span class="pill" id="court-streak-pill" title="Current daily streak">🔥 streak 0</span><button class="chip-link" id="btn-copy-court" type="button">Copy court</button></div>
-    </div>
-    <div class="court-grid" id="court-grid"></div>
-    <div class="lineup-bar" id="lineup-bar"></div>
-    <div class="rewards-row" id="rewards-row">
-      <span class="reward" id="reward-1">1 solved: streak saved</span>
-      <span class="reward" id="reward-3">3 solved: Sharpshooter and a hint</span>
-      <span class="reward" id="reward-5">5 solved: Full Court perfect</span>
-    </div>
-  </div>
-
-  <div id="map-wrap" class="card--void"><div id="play-map" class="play-map" data-variant="game" role="group" aria-label="The player map: every guess lands as a ring, the mystery past All-Star is the marked point"></div></div>
 
   <!-- PACK BATTLE retired: old ?pack= links render an honest note here, not pack mode -->
   <div class="card" id="pack-retired" hidden></div>
@@ -113,6 +97,22 @@
     <div id="lifelines-bar"></div>
     <div id="guesses"></div><p class="small-mono guess-note">Style similarity (0&ndash;100) &mdash; a closeness score, not a percentage of anything &mdash; between your guess and the target. Era-adjusted, so a 90s big can match a modern one. Details in Methods. #rank is where your guess ranks among this season’s eligible players.</p><div id="result"></div>
   </div>
+
+  <div id="map-wrap" class="card--void"><div id="play-map" class="play-map" data-variant="game" role="group" aria-label="The player map: every guess lands as a ring, the mystery past All-Star is the marked point"></div></div>
+
+  <div class="card" id="daily-court" hidden>
+    <div class="court-top">
+      <div><div class="small-mono"><span id="court-mode-name">Daily Court</span> — <span id="court-day-label">Today</span></div><h2 class="hd"><span id="court-solved">0</span><span id="court-total">/5</span> solved • <span id="court-guesses">0</span> <span id="court-guesses-word">guesses</span></h2></div>
+      <div class="court-top__actions"><span class="pill" id="court-streak-pill" title="Current daily streak">🔥 streak 0</span><button class="chip-link" id="btn-copy-court" type="button">Copy court</button></div>
+    </div>
+    <div class="court-grid" id="court-grid"></div>
+    <div class="lineup-bar" id="lineup-bar"></div>
+    <div class="rewards-row" id="rewards-row">
+      <span class="reward" id="reward-1">1 solved: streak saved</span>
+      <span class="reward" id="reward-3">3 solved: Sharpshooter and a hint</span>
+      <span class="reward" id="reward-5">5 solved: Full Court perfect</span>
+    </div>
+  </div>
 </div>
 
 <div id="onboarding-backdrop" class="sheet__backdrop" hidden data-sheet-managed>
@@ -136,7 +136,7 @@
 <script src="/assets/embed-3d.js?v=ef5fd894" defer></script>
 <script src="assets/game-mechanics.js?v=f29d5fc5" defer></script>
 <script src="assets/play-engine.js?v=f5f05ca8"></script>
-<script src="assets/engagement.js?v=dfd25457" defer></script>
+<script src="assets/engagement.js?v=e096979f" defer></script>
 <script src="assets/inline-play.js?v=81a5dee8"></script>
 <!-- footer:stamped -->
 <footer class="site-footer">
