@@ -56,18 +56,11 @@ SERVED_DIRS = ("insights", "play", "models", "teams")
 # link exactly as written). The line is looked up, not stored, so an edit
 # elsewhere in the file does not make an entry stale.
 KNOWN = (
-    ("players.html", "/methods#skills", "methods.html has no id=skills; it is at research.html:617"),
-    (
-        "assets/arc-projections.js",
-        "/model#frontier",
-        "/model redirects to /methods; id=frontier is only in research.html",
-    ),
     (
         "assets/players-directory.js",
         "/insights#playoff-swings",
         "playoff-swings is on the cut list (CUTS.md) and not in insights.json",
     ),
-    ("vercel.json", "/research -> /methods#frontier", "id=frontier is not in methods.html; it is at research.html:461"),
 )
 
 # What the JS scan allows itself to skip, by name, with the reason.

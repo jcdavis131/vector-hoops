@@ -62,14 +62,18 @@ DEFER: dict[str, str] = {}  # offline.html got the shell head in task 2.7
 NAV_SRC = "assets/site-nav.js"
 SOURCE_URL = "https://github.com/jcdavis131/vector-hoops"
 BRAND_HREFS = ("/",)  # the brand / Map slot the nav already owns
-HOW_HREFS = ("/methods", "/models/mtnn-v5")  # EXPLORE entries that belong under "How it works"
+HOW_HREFS = (
+    "/methods",
+    "/models/mtnn-v5",
+)  # EXPLORE entries that belong under "How it works"
 ATTRIBUTION = 'Scores and stats from stats.nba.com and ESPN · A <a href="https://dumbmodel.com">dumbmodel</a> project'
 
 BEGIN = "<!-- footer:stamped -->"
 END = "<!-- /footer:stamped -->"
 RE_STAMPED = re.compile(re.escape(BEGIN) + r".*?" + re.escape(END), re.S)
 RE_LEGACY = re.compile(
-    r"""<footer\b[^>]*\bclass\s*=\s*["'][^"']*\bsite-footer\b[^"']*["'][^>]*>.*?</footer>""", re.S | re.I
+    r"""<footer\b[^>]*\bclass\s*=\s*["'][^"']*\bsite-footer\b[^"']*["'][^>]*>.*?</footer>""",
+    re.S | re.I,
 )
 RE_FOOTER_OPEN = re.compile(r"<footer\b", re.I)
 RE_HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
@@ -163,7 +167,10 @@ def nav_list(js: str, name: str) -> list[dict[str, str]]:
         return []
     items = []
     for obj in re.finditer(r"\{([^{}]*)\}", body):
-        pairs = {key: js_string(single or double) for key, single, double in RE_PAIR.findall(obj.group(1))}
+        pairs = {
+            key: js_string(single or double)
+            for key, single, double in RE_PAIR.findall(obj.group(1))
+        }
         if pairs.get("href") and pairs.get("label"):
             items.append(pairs)
     expected = len(RE_HREF_KEY.findall(body))
@@ -175,18 +182,23 @@ def nav_list(js: str, name: str) -> list[dict[str, str]]:
     return items
 
 
-def columns(explore: list[dict[str, str]], games: list[dict[str, str]]) -> list[tuple[str, list[tuple[str, str]]]]:
-    """(title, [(href, label), ...]) for the three sitemap columns."""
-    game_hrefs = {g["href"] for g in games}
-    play = [(g["href"], g["label"]) for g in games]
-    explore_col = [
-        (e["href"], e["label"])
-        for e in explore
-        if e["href"] not in BRAND_HREFS and e["href"] not in game_hrefs and e["href"] not in HOW_HREFS
+def columns(
+    explore: list[dict[str, str]], games: list[dict[str, str]]
+) -> list[tuple[str, list[tuple[str, str]]]]:
+    """One quiet row: the four hubs plus source/project. Drawer carries depth."""
+    return [
+        (
+            "",
+            [
+                ("/games", "Play"),
+                ("/#atlas", "The Map"),
+                ("/players", "Players"),
+                ("/guide", "Learn"),
+                (SOURCE_URL, "GitHub"),
+                ("https://dumbmodel.com", "dumbmodel"),
+            ],
+        )
     ]
-    how = [(e["href"], e["label"]) for e in explore if e["href"] in HOW_HREFS]
-    how.append((SOURCE_URL, "Source on GitHub"))
-    return [("Play", play), ("Explore", explore_col), ("How it works", how)]
 
 
 def link(href: str, label: str) -> str:
@@ -196,13 +208,24 @@ def link(href: str, label: str) -> str:
 
 def render(explore: list[dict[str, str]], games: list[dict[str, str]]) -> str:
     """The stamped block, markers included, LF-joined, in shell.css's footer classes."""
-    lines = [BEGIN, '<footer class="site-footer">', '  <nav class="site-footer__sitemap" aria-label="Sitemap">']
+    lines = [
+        BEGIN,
+        '<footer class="site-footer">',
+        '  <nav class="site-footer__sitemap" aria-label="Sitemap">',
+    ]
     for title, links in columns(explore, games):
         lines.append('    <div class="site-footer__col">')
-        lines.append(f'      <span class="site-footer__col-title">{html.escape(title)}</span>')
+        lines.append(
+            f'      <span class="site-footer__col-title">{html.escape(title)}</span>'
+        ) if title else None
         lines.extend(f"      {link(href, label)}" for href, label in links)
         lines.append("    </div>")
-    lines += ["  </nav>", f'  <p class="site-footer__attribution">{ATTRIBUTION}</p>', "</footer>", END]
+    lines += [
+        "  </nav>",
+        f'  <p class="site-footer__attribution">{ATTRIBUTION}</p>',
+        "</footer>",
+        END,
+    ]
     return "\n".join(lines)
 
 
@@ -226,7 +249,9 @@ def apply(text: str, block: str) -> str:
         new = text[:at] + lead + block + "\n" + text[at:]
     n = len(RE_FOOTER_OPEN.findall(RE_HTML_COMMENT.sub("", new)))
     if n != 1:
-        raise ValueError(f"{n} <footer> elements after stamping; a page has exactly one")
+        raise ValueError(
+            f"{n} <footer> elements after stamping; a page has exactly one"
+        )
     return new
 
 
@@ -244,8 +269,14 @@ def load_lists(root: Path) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true", help="report stale or missing footers, write nothing")
-    ap.add_argument("--root", help="site root to stamp instead of the repo root (tests)")
+    ap.add_argument(
+        "--check",
+        action="store_true",
+        help="report stale or missing footers, write nothing",
+    )
+    ap.add_argument(
+        "--root", help="site root to stamp instead of the repo root (tests)"
+    )
     args = ap.parse_args(argv)
     root = Path(args.root).resolve() if args.root else ROOT
 
@@ -258,7 +289,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAIL {NAV_SRC}: {e}")
         return 2
     if not explore or not games:
-        print(f"FAIL {NAV_SRC}: EXPLORE has {len(explore)} entries and GAMES has {len(games)}; both must be non-empty")
+        print(
+            f"FAIL {NAV_SRC}: EXPLORE has {len(explore)} entries and GAMES has {len(games)}; both must be non-empty"
+        )
         return 2
     block = render(explore, games)
 
@@ -293,10 +326,14 @@ def main(argv: list[str] | None = None) -> int:
             print("  run: python scripts/stamp_footer.py")
         if stale or broken:
             return 1
-        print(f"OK   footer current on {seen} page(s) - {len(games)} games, {len(explore)} explore entries")
+        print(
+            f"OK   footer current on {seen} page(s) - {len(games)} games, {len(explore)} explore entries"
+        )
         return 0
 
-    print(f"stamped {len(stale)} of {seen} page(s) - {len(games)} games, {len(explore)} explore entries")
+    print(
+        f"stamped {len(stale)} of {seen} page(s) - {len(games)} games, {len(explore)} explore entries"
+    )
     return 1 if broken else 0
 
 

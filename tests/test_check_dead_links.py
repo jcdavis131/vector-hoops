@@ -352,20 +352,19 @@ def test_removing_a_known_entry_while_the_link_is_dead_exits_1(tmp_path):
 # the real tree
 
 
-def test_real_tree_dead_set_is_exactly_the_known_four():
+def test_real_tree_dead_set_is_exactly_the_known():
     n_root, n_pub, d = cdl.find_dead(ROOT)
     assert n_root > 0 and n_pub > 0
     assert sorted(d) == sorted((f, link) for f, link, _ in cdl.KNOWN)
-    assert len(cdl.KNOWN) == 4
+    assert len(cdl.KNOWN) == 1
 
 
 def test_real_tree_run_exits_0_and_prints_the_known_heading():
     lines: list[str] = []
     assert cdl.run(ROOT, out=lines.append) == 0
     text = "\n".join(lines)
-    assert "KNOWN" in text and "players.html:148" in text
-    # The vercel.json line moves whenever a redirect is added above it, so match the link, not the line.
-    assert any(row.strip().startswith("vercel.json:") and "/research -> /methods#frontier" in row for row in lines)
+    assert "KNOWN" in text and "assets/players-directory.js:" in text
+    assert "/insights#playoff-swings" in text
 
 
 def test_main_takes_a_root_argument(tmp_path, capsys):

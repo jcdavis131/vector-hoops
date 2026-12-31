@@ -90,7 +90,14 @@ def stamped_block(root: Path) -> str:
 
 def test_lists_parse_tolerantly(site: Path) -> None:
     explore, games = sf.load_lists(site)
-    assert [e["href"] for e in explore] == ["/", "/map-guess", "/live", "/twin-network", "/methods", "/models/mtnn-v5"]
+    assert [e["href"] for e in explore] == [
+        "/",
+        "/map-guess",
+        "/live",
+        "/twin-network",
+        "/methods",
+        "/models/mtnn-v5",
+    ]
     assert explore[2]["desc"] == "Live companion [beta]"  # a ] inside a string does not end the array
     assert explore[3]["label"] == "Twin Networks"
     assert [g["label"] for g in games] == ["Daily Court", "Map Hunt", "Pixel Replay"]
@@ -112,24 +119,29 @@ def test_unreadable_entry_is_refused_not_dropped() -> None:
 
 def test_columns_derive_from_the_lists(site: Path) -> None:
     explore, games = sf.load_lists(site)
-    cols = dict(sf.columns(explore, games))
-    assert [label for _, label in cols["Play"]] == ["Daily Court", "Map Hunt", "Pixel Replay"]
-    # Explore drops the brand slot, the games and the How-it-works doors, keeps EXPLORE's order
-    assert cols["Explore"] == [("/live", "Live"), ("/twin-network", "Twin Networks")]
-    assert cols["How it works"] == [
-        ("/methods", "Methods"),
-        ("/models/mtnn-v5", "Models"),
-        (sf.SOURCE_URL, "Source on GitHub"),
+    cols = sf.columns(explore, games)
+    assert cols == [
+        (
+            "",
+            [
+                ("/games", "Play"),
+                ("/#atlas", "The Map"),
+                ("/players", "Players"),
+                ("/guide", "Learn"),
+                (sf.SOURCE_URL, "GitHub"),
+                ("https://dumbmodel.com", "dumbmodel"),
+            ],
+        )
     ]
 
 
 def test_render_uses_shell_classes_and_no_model_jargon(site: Path) -> None:
     block = stamped_block(site)
     assert block.startswith(sf.BEGIN) and block.endswith(sf.END)
-    for cls in ("site-footer__sitemap", "site-footer__col", "site-footer__col-title", "site-footer__attribution"):
+    for cls in ("site-footer__sitemap", "site-footer__col", "site-footer__attribution"):
         assert cls in block
     assert 'aria-label="Sitemap"' in block
-    assert f'<a href="{sf.SOURCE_URL}" rel="noopener">Source on GitHub</a>' in block
+    assert f'<a href="{sf.SOURCE_URL}" rel="noopener">GitHub</a>' in block
     assert "stats.nba.com and ESPN" in block and "dumbmodel" in block
     for word in ("MTNN", "64-d", "cosine", "embedding"):
         assert word not in block
@@ -166,13 +178,13 @@ def test_check_fails_on_drift_and_stamp_repairs(site: Path, capsys: pytest.Captu
     assert sf.main(["--root", str(site)]) == 0
     assert (site / "legacy.html").read_bytes() == first  # idempotent
 
-    drifted = (site / "bare.html").read_text(encoding="utf-8").replace("Daily Court", "Daily Courts")
+    drifted = (site / "bare.html").read_text(encoding="utf-8").replace(">Play<", ">Plays<")
     (site / "bare.html").write_text(drifted, encoding="utf-8")
     capsys.readouterr()
     assert sf.main(["--root", str(site), "--check"]) == 1
     out = capsys.readouterr().out
     assert "bare.html" in out and "legacy.html" not in out and "stamp_footer.py" in out
-    assert "Daily Courts" in (site / "bare.html").read_text(encoding="utf-8")  # --check wrote nothing
+    assert "Plays" in (site / "bare.html").read_text(encoding="utf-8")  # --check wrote nothing
 
     assert sf.main(["--root", str(site)]) == 0
     assert sf.main(["--root", str(site), "--check"]) == 0
@@ -192,7 +204,10 @@ def test_unreadable_list_aborts_before_writing(site: Path, capsys: pytest.Captur
     before = snapshot(site)
     nav.write_text(SITE_NAV.replace("var GAMES", "var NOT_GAMES"), encoding="utf-8")
     assert sf.main(["--root", str(site)]) == 2
-    nav.write_text(SITE_NAV.replace("desc: 'Trust'", "desc: 'Trust', meta: { k: 1 }"), encoding="utf-8")
+    nav.write_text(
+        SITE_NAV.replace("desc: 'Trust'", "desc: 'Trust', meta: { k: 1 }"),
+        encoding="utf-8",
+    )
     assert sf.main(["--root", str(site)]) == 2
     assert "parsed 5 of 6" in capsys.readouterr().out
     assert snapshot(site) == before
@@ -248,6 +263,12 @@ def test_repo_site_nav_parses() -> None:
         "/models/mtnn-v5",
         "/guide",
     ]
-    cols = dict(sf.columns(explore, games))
-    assert "/" not in {h for h, _ in cols["Explore"]}
-    assert not {h for h, _ in cols["Play"]} & {h for h, _ in cols["Explore"]}
+    cols = sf.columns(explore, games)
+    assert [label for _, label in cols[0][1]] == [
+        "Play",
+        "The Map",
+        "Players",
+        "Learn",
+        "GitHub",
+        "dumbmodel",
+    ]

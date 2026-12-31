@@ -25,7 +25,7 @@
 <link rel="manifest" href="/manifest.json"/>
 <link rel="stylesheet" href="/assets/fonts.css?v=8f376b2a"/>
 <link rel="stylesheet" href="/assets/atlas.css?v=8c6baebb"/>
-<link rel="stylesheet" href="/assets/shell.css?v=54635643"/>
+<link rel="stylesheet" href="/assets/shell.css?v=c1f43306"/>
 <style>
 .doc{ padding-top:0; }
 .doc-toc{ display:flex; flex-wrap:wrap; justify-content:center; gap:var(--s-2); max-width:980px; margin:0 auto; width:100%; padding:var(--s-4) 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
@@ -158,7 +158,7 @@
       <div><dt>Game Score</dt><dd>One number that squeezes a box score together: points + 0.4 &times; field goals made &minus; 0.7 &times; field goals attempted &minus; 0.4 &times; (free throws attempted &minus; free throws made) + 0.7 &times; offensive rebounds + 0.3 &times; defensive rebounds + steals + 0.7 &times; assists + 0.7 &times; blocks &minus; 0.4 &times; personal fouls &minus; turnovers. Useful as a box-score summary &mdash; and, paired against impact, as a way to spot players whose box score over- or under-states their winning impact.</dd></div>
     </div>
     <h3>Methods, in one paragraph</h3>
-    <p>Data come from stats.nba.com and ESPN, recomputed from source where the site claims it. The full method &mdash; sources, the 14 traits, the embedding, the map projection, archetypes, league drift, and known limits &mdash; lives on <a href="/methods">Methods</a>, with the model card on <a href="/models/mtnn-v5">Models</a> and the research notebook on <a href="/research.html">Research</a>. If a number on this guide cannot be traced to one of those pages, treat it as a summary, not a source.</p>
+    <p>Data come from stats.nba.com and ESPN, recomputed from source where the site claims it. The full method &mdash; sources, the 14 traits, the embedding, the map projection, archetypes, league drift, and known limits &mdash; lives on <a href="/methods">Methods</a>, with the model card on <a href="/models/mtnn-v5">Models</a> and the research notebook on <a href="/research">Research</a>. If a number on this guide cannot be traced to one of those pages, treat it as a summary, not a source.</p>
     <h3>What is not here yet, honestly</h3>
     <p>There is no living Elo forecast page, no contender trapezoid, no WOWY heatmap, and no discrete-zone map on this site yet. Those are Phase 2 and 3 in the roadmap below. This guide will not present a placeholder as a result.</p>
     <p><span class="guide-status guide-status--live">Live</span> &nbsp;Source: <a href="/methods">Methods</a>, as served. Glossary wording is new; the numbers behind it are not.</p>
@@ -185,36 +185,12 @@
 <footer class="site-footer">
   <nav class="site-footer__sitemap" aria-label="Sitemap">
     <div class="site-footer__col">
-      <span class="site-footer__col-title">Play</span>
-      <a href="/draft-night">Draft Night</a>
-      <a href="/eigen-clash">Eigen Clash</a>
-      <a href="/forecast-lab">Forecast Lab</a>
-      <a href="/play">Daily Court</a>
-      <a href="/map-guess">Map Hunt</a>
-      <a href="/twenty-questions">Twenty Questions</a>
-      <a href="/play/era-crossed">Era Crossed</a>
-      <a href="/replay">Pixel Replay</a>
-    </div>
-    <div class="site-footer__col">
-      <span class="site-footer__col-title">Explore</span>
-      <a href="/live">Live</a>
-      <a href="/schedule">Schedule</a>
+      <a href="/games">Play</a>
+      <a href="/#atlas">The Map</a>
       <a href="/players">Players</a>
-      <a href="/seasons">Seasons</a>
-      <a href="/teams">Teams</a>
-      <a href="/games">Arcade</a>
-      <a href="/compare">Compare</a>
-      <a href="/insights">Insights</a>
-      <a href="/twin-network">Twin Networks</a>
-      <a href="/playoff-runs">Playoff Runs</a>
-      <a href="/taxonomy">Taxonomy</a>
-      <a href="/guide">Guide</a>
-    </div>
-    <div class="site-footer__col">
-      <span class="site-footer__col-title">How it works</span>
-      <a href="/methods">Methods</a>
-      <a href="/models/mtnn-v5">Models</a>
-      <a href="https://github.com/jcdavis131/vector-hoops" rel="noopener">Source on GitHub</a>
+      <a href="/guide">Learn</a>
+      <a href="https://github.com/jcdavis131/vector-hoops" rel="noopener">GitHub</a>
+      <a href="https://dumbmodel.com" rel="noopener">dumbmodel</a>
     </div>
   </nav>
   <p class="site-footer__attribution">Scores and stats from stats.nba.com and ESPN · A <a href="https://dumbmodel.com">dumbmodel</a> project</p>
@@ -223,7 +199,7 @@
 <script src="assets/error-boundary.js?v=2fa63abe"></script>
 <script src="assets/keyboard-a11y.js?v=56857206"></script>
 <script src="assets/vh-analytics.js?v=d838a3e1" defer></script>
-<script src="assets/site-nav.js?v=e4da7552" defer></script>
+<script src="assets/site-nav.js?v=354eab6e" defer></script>
 <script src="assets/pwa-install.js?v=b954d9d1"></script>
 <script src="/assets/inline-sw-register.js?v=3fccd5e4"></script>
 
