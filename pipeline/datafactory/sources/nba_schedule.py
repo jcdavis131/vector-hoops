@@ -21,6 +21,8 @@ SEASON_TYPE = {
 }
 RELEASE = "nba_stats_schedules"
 OVERDUE = "a week past its date with no result"
+MOST_OVERDUE = 15  # one full day of games; a few postponed ones keep their old date for weeks
+QUIET_DAYS = 10  # longer than the all-star break
 COLUMNS = ("game_id", "game_date", "home_team_id", "home_team_abbreviation", "home_team_name", "home_pts")
 FULL_SEASON = {1998: 725, 2011: 990, 2012: 1229, 2019: 1059, 2020: 1080}  # seasons cut short, by start year
 TEAMS = {**dict.fromkeys(range(1995, 2004), 29), **dict.fromkeys(range(2004, 2100), 30)}
@@ -67,6 +69,22 @@ def _expected_by(job: Job) -> str:
     return (asked - dt.timedelta(days=LATE_DAYS)).isoformat()
 
 
+def _still_coming(job: Job, games: list[Row]) -> Check:
+    """Has the publisher stopped? Later rounds are not listed ahead, so the newest result must be recent too."""
+    if is_final(job.batch):
+        return Check("results keep coming", True, "the season is over")
+    asked = dt.date.fromisoformat(job.fetched_on(f"{RELEASE}.json"))
+    finals_over = dt.date(int(job.batch[:4]) + 1, 6, 12)  # they end between then and 24 June
+    newest = max((g["game_date"] for g in games), default="")
+    wanted = (min(asked, finals_over) - dt.timedelta(days=QUIET_DAYS)).isoformat()
+    late = job.skipped[OVERDUE]
+    return Check(
+        "results keep coming",
+        late <= MOST_OVERDUE and newest >= wanted,
+        f"{late} overdue ({MOST_OVERDUE} allowed), newest result {newest or 'none'}, expected {wanted} or later",
+    )
+
+
 def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
     start = int(job.batch[:4])
     n_teams = len(tables["team_seasons"])
@@ -87,7 +105,7 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
             len(regular) == most if done else len(regular) <= most,
             f"{len(regular):,} of {most:,}",
         ),
-        Check("results keep coming", done or job.skipped[OVERDUE] <= 5, f"{job.skipped[OVERDUE]} overdue"),
+        _still_coming(job, tables["games"]),
         Check("playoffs are there once the season is over", playoffs >= 60 or not done, f"{playoffs} playoff games"),
         Check(
             "dates fall inside the season",

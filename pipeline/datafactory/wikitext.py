@@ -10,7 +10,7 @@ _TABLE = re.compile(r"\{\|(?:(?!\{\||\|\}).)*\|\}", re.S)
 _LINK = re.compile(r"\[\[([^\[\]]*)\]\]")
 _MEDIA = re.compile(r"\s*:?(file|image|category)\s*:", re.I)
 _HEADING = re.compile(r"(=+)\s*(.*?)\s*=+\s*")
-_NUMBER = re.compile(r"[\d.,]+")
+_NUMBER = re.compile(r"[\d.,+/]+")
 _NOT_PROSE = {"references", "notes", "see also", "external links", "further reading", "career statistics"}
 
 
@@ -36,8 +36,24 @@ def _template(match: re.Match[str]) -> str:
             words += [amount, unit]
         return " ".join(words)
     if name in ("win-loss record", "winning percentage", "winpct"):
-        won, lost = (named.get("w"), named.get("l")) if "w" in named else (*given, None, None)[:2]
-        return f"{won}\N{EN DASH}{lost}" if won and lost else ""
+        won, lost = (named.get("w"), named.get("l")) if "w" in named else (*given, "", "")[:2]
+        if name == "win-loss record" or named.get("record"):
+            return f"{won}\N{EN DASH}{lost}" if won and lost else ""
+        if not (won or "").isdigit() or not (lost or "").isdigit() or int(won) + int(lost) == 0:
+            return ""
+        return f"{int(won) / (int(won) + int(lost)):.3f}".removeprefix("0")
+    if name in ("frac", "fraction", "sfrac"):  # 5|1|2 is five and a half
+        return {1: "1/{}", 2: "{}/{}", 3: "{} {}/{}"}.get(len(given), "").format(*given)
+    if name in ("nbsp", "spaces"):
+        return " "
+    if name == "as of" and given:
+        months = dict(
+            enumerate(
+                "January February March April May June July August September October November December".split(), 1
+            )
+        )
+        month = months.get(int(given[1])) if len(given) > 1 and given[1].isdigit() else None
+        return " ".join(filter(None, ("as of" if named.get("lc") else "As of", month, given[0])))
     if name in ("nbay", "nba year") and given and given[0].isdigit():
         start = int(given[0])
         shown = {"start": f"{start}", "end": f"{start + 1}"}
@@ -46,7 +62,7 @@ def _template(match: re.Match[str]) -> str:
     if name in ("nbafy", "nba finals year", "nasg", "nowrap", "nobr", "ill", "interlanguage link") or name.startswith(
         "lang-"
     ):
-        return named.get("lt") or (given[0] if given else "")
+        return named.get("lt") or named.get("1") or (given[0] if given else "")
     if name == "lang":
         return given[1] if len(given) > 1 else ""
     return ""
@@ -81,7 +97,7 @@ def plain(source: str) -> str:
     text = _until_stable(_TEMPLATE, _template, text)
     text = _until_stable(_TABLE, "", text)
     text = re.sub(r"\[https?://\S+ ([^\]]*)\]", r"\1", text)
-    text = re.sub(r"<[^>]+>", "", text)
+    text = re.sub(r"</?[a-zA-Z][^>]*>", "", text)
     text = re.sub(r"'{2,}", "", html.unescape(text)).replace("\xa0", " ")
     text = _prose(text)
     text = re.sub(r"^[*#:;]+\s*", "", text, flags=re.M)

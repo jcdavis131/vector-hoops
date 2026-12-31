@@ -34,7 +34,7 @@ from datafactory.runner import (
     OK,
     Outcome,
     code_version,
-    newest_season,
+    current_season,
     run_batch,
 )
 from datafactory.scaffold import new_source
@@ -89,20 +89,34 @@ def cmd_run(args: argparse.Namespace, lake: Lake, sources: dict[str, Source]) ->
     }
     lake.record_run(run)
     outcomes: list[Outcome] = []
-    for source, batch in work:
-        outcome = _failed_parent(source, batch, outcomes, sources) or run_batch(
-            source,
-            batch,
-            lake,
-            policy.get(source.name),
-            offline=args.offline,
-            refresh=args.refresh,
-            accept_shrink=args.accept_shrink,
-        )
+
+    def keep(outcome: Outcome) -> None:
         show(outcome)
         outcomes.append(outcome)
         run["outcomes"].append(outcome.record())
         lake.record_run(run)
+
+    for source, batch in work:
+        keep(
+            _failed_parent(source, batch, outcomes, sources)
+            or run_batch(
+                source,
+                batch,
+                lake,
+                policy.get(source.name),
+                offline=args.offline,
+                refresh=args.refresh,
+                accept_shrink=args.accept_shrink,
+            )
+        )
+    if not args.source:  # what was built earlier on something that has just changed, from the files on disk
+        for source in sources.values():
+            for m in [m for m in lake.manifests() if m["source"] == source.name and (source, m["batch"]) not in work]:
+                if _out_of_date(m, _current(lake.manifests()), sources):
+                    keep(
+                        _failed_parent(source, m["batch"], outcomes, sources)
+                        or run_batch(source, m["batch"], lake, policy.get(source.name), offline=True)
+                    )
     lake.record_run({**run, "finished_at": now()})
     codes = {o.code for o in outcomes}
     return next((c for c in (BROKEN, CHECK_FAILED, FETCH_FAILED, NOT_ALLOWED) if c in codes), OK)
@@ -177,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--accept-shrink", action="store_true", help="allow a batch over 5%% smaller than before")
     args = ap.parse_args(argv)
     if args.command == "run" and args.season == "current":
-        args.season = newest_season()
+        args.season = current_season()
     if args.command == "new":
         return new_source(args.name)
     lake, sources = Lake(args.lake), load_sources()

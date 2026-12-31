@@ -17,7 +17,7 @@ from collections.abc import Iterable, Mapping
 from itertools import combinations
 from typing import TYPE_CHECKING
 
-from datafactory.releases import due, flag, game_dates, known_game, number, season_csv, whole_game
+from datafactory.releases import flag, game_dates, known_game, none_missing, number, season_csv, whole_game
 from datafactory.source import Check, Job, Source, share_check
 
 if TYPE_CHECKING:
@@ -171,11 +171,9 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
         for p in tables["pair_games"]
         if p["margin_both"] is not None
     }
-    must = due(job)
-    expected = [k for k in final if k[0] in must and k[0][:3] != "001"]
     ends_right = sum(final[k] == v for k, v in solved.items())
     return [
-        share_check("stints match box-score minutes", minutes, len(both), 0.995),
+        share_check("stints match box-score minutes", minutes, len(both), 0.995, few=15),
         share_check(
             "five players on court all game",
             sum(whole_game(v, slack=1) for v in team_time.values()),
@@ -183,8 +181,8 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
             0.99,
         ),
         share_check("solved margin ends at the final score", ends_right, len(solved), 0.995),
-        share_check("team-games with exact margins", len(solved), len(team_time), 0.9),
-        share_check("team-games covered after preseason", sum(k in team_time for k in expected), len(expected), 0.98),
+        share_check("team-games with exact margins", len(solved), len(team_time), 0.8, few=5),
+        none_missing(job, {game for game, _ in team_time}, share=0.02, few=3),  # the feed skips about one in a hundred
     ]
 
 

@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from math import hypot
 from typing import TYPE_CHECKING
 
-from datafactory.releases import due, flag, game_dates, known_game, number, season_csv
+from datafactory.releases import due, flag, game_dates, known_game, none_missing, number, season_csv
 from datafactory.source import Check, Job, Source, share_check
 
 if TYPE_CHECKING:
@@ -104,6 +104,7 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
     inside = sum(hypot(s["x_ft"], s["y_ft"]) <= arc + 0.5 for s in shots if s["value"] == 2)
     asked = [s["lineup_ok"] for s in shots if s["lineup_ok"] is not None]
     out = [
+        none_missing(job, here),
         share_check("shots match the box score", same, len(box), 0.99),
         share_check("threes are behind the line", beyond, len(three), 0.99),
         share_check("twos are inside the line", inside, len(shots) - len(three), 0.99),

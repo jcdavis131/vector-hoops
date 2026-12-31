@@ -38,12 +38,21 @@ class Check:
     detail: str
 
 
-def share_check(name: str, agree: int, total: int, at_least: float) -> Check:
-    """Passes when enough comparisons agree. Nothing to compare is a failure."""
+def share_check(name: str, agree: int, total: int, at_least: float, *, few: int = 0) -> Check:
+    """Passes when enough comparisons agree. Nothing to compare is a failure.
+
+    Up to `few` that disagree are let through, for a season so young that they are a large share.
+    """
     share = agree / total if total else 0.0
     return Check(
-        name, total > 0 and share >= at_least, f"{agree:,} of {total:,} agree ({share:.2%}, need {at_least:.1%})"
+        name,
+        total > 0 and (share >= at_least or total - agree <= few),
+        f"{agree:,} of {total:,} agree ({share:.2%}, need {at_least:.1%})",
     )
+
+
+class ChecksumError(FetchError):
+    """A download is not the file its publisher listed."""
 
 
 @dataclass
@@ -86,7 +95,7 @@ class Job:
             if not data:
                 raise FetchError(f"{url}: empty reply")
             if sha256 and hashlib.sha256(data).hexdigest() != sha256:
-                raise FetchError(f"{name}: does not match the checksum its publisher lists")
+                raise ChecksumError(f"{name}: does not match the checksum its publisher lists")
             if reason := refuse(data):
                 raise FetchError(f"{url}: {reason}")
             receipt = self.lake.save_raw(path, data, url=url, params=params or {})

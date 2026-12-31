@@ -20,7 +20,7 @@ flowchart LR
 ```bash
 python pipeline/data_factory.py board        # every source and where it stands
 python pipeline/data_factory.py run          # every pilot batch, parents first
-python pipeline/data_factory.py run --season current   # this season only, for a nightly job
+python pipeline/data_factory.py run --season current   # this season only, for a nightly job; the new season takes over on 1 November
 python pipeline/data_factory.py run nba_box_scores 2025-26
 python pipeline/data_factory.py verify       # re-hash everything, name what is out of date
 python pipeline/data_factory.py compile      # coverage per player and team
@@ -80,7 +80,11 @@ A run with several faults gives the first of 4, 1, 2, 3.
 
 - `roster_spots` 2025-26 has no Lakers or Hornets; the published file lacks them. It lists only end-of-season rosters.
 - 65 preseason games of 2025-26 have no box score, and nine games have no rotations.
-- During a season the publisher updates each file on its own day. Games of the last 7 days may be missing; anything older fails the check.
+- During a season the publisher updates each file on its own day. Games of the last 7 days may be missing. An older one that is missing is named in the check and fails it, except in `nba_rotations`: that feed skips about one game in a hundred, so up to 2% (or three games) are named and let through.
+- In a running season `season_totals` holds the games whose box score has come. The manifest counts those still missing, and `known_at` is the newest game played.
+- `roster_spots` of a running season is the roster on the day of the download, so it changes until the season ends.
+- `entity_links` is looked up weekly, and `known_at` is the latest look-up, not the first.
+- Wikipedia text loses the words of templates we do not know. In the pages we hold, those left are footnotes and editors' marks.
 - Nothing checks a season after 2025-26 against the league's own totals; only the sums inside our data are checked.
 - Tracking averages have no allowed source after 2025-26.
 - 197 of 2,626 team-games of 2025-26 have no pair margins: players were swapped between free throws while the clock stood still, so the order cannot be recovered, or the result differs from the box score. Their times are exact.
@@ -91,11 +95,11 @@ A run with several faults gives the first of 4, 1, 2, 3.
 
 ## Schedule
 
-Times are when to start, in UTC. Each line is one command; none needs an edit when a new season starts, except adding the season to `policy.json`.
+Times are when to start, in UTC. Each line is one command; none needs an edit when a new season starts, except adding the season to `policy.json` before 1 November.
 
 | When | Command | Fills |
 |---|---|---|
-| Daily, 23:30 (the publisher updates from 15:00 to 22:30) | `run --season current` | this season's games, box scores, rosters, line-ups, on/off, shots, totals; ids and photos when a new player appears |
+| Daily, 23:30 (the publisher updates from 15:00 to 22:30) | `run --season current` | this season's games, box scores, rosters, line-ups, on/off, shots, totals; ids and photos when a new player appears. What an earlier season built on those ids is rebuilt too, from the files on disk |
 | Daily, after it | `verify` | nothing; exit 1 names what is damaged or out of date |
 | 2 October | `run wikipedia_teams <season>` | the season's texts, fixed at 30 September |
 | When a season ends, after 1 August | `run --season <season>` | that season's final files and stricter checks |

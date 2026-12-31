@@ -49,9 +49,11 @@ def acquired_on(text: str | None) -> str:
 def parse(job: Job) -> dict[str, list[Row]]:
     feed = season_csv(job, "nba_stats_rosters", "rosters_{year}.csv", COLUMNS)
     # The feed gives one roster: as the season closed or, before that, as of the download.
+    # Judged by the day of the download, so a later rebuild gives the same rows.
     known_at = max(g["game_date"] for g in job.rows("games"))
-    if not is_final(job.batch):
-        known_at = max(known_at, job.fetched_on(f"rosters_{season_end_year(job.batch)}.csv"))
+    fetched = job.fetched_on(f"rosters_{season_end_year(job.batch)}.csv")
+    if not is_final(job.batch, dt.date.fromisoformat(fetched)):
+        known_at = max(known_at, fetched)
     rows = []
     for r in feed:
         rows.append(

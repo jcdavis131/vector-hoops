@@ -93,9 +93,19 @@ def run_batch(
 
 
 def newest_season(today: dt.date | None = None) -> str:
-    """By the calendar: a season's files appear from September. seasons.LAST_SEASON is the training matrix's own limit."""
+    """The newest season there may be files of. By the calendar: a season's files appear from September. seasons.LAST_SEASON is the training matrix's own limit."""
     today = today or dt.datetime.now(dt.UTC).date()
     return season_label(today.year - (today.month < 9))
+
+
+def current_season(today: dt.date | None = None) -> str:
+    """The season a nightly job keeps up: the old one until 1 November.
+
+    In September and October the new one has too few games for the checks to mean anything. Its
+    files hold the whole season so far, so nothing is lost by starting then.
+    """
+    today = today or dt.datetime.now(dt.UTC).date()
+    return season_label(today.year - (today.month < 11))
 
 
 def _exists(source: Source, batch: str) -> None:

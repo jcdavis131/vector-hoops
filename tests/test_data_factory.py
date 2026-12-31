@@ -35,7 +35,16 @@ from datafactory.compile import compile_lake  # noqa: E402
 from datafactory.contracts import TABLES, Column, Table, check_rows  # noqa: E402
 from datafactory.lake import Lake, LakeError  # noqa: E402
 from datafactory.policy import NotAllowedError, Rule, load_policy  # noqa: E402
-from datafactory.releases import API, due, flag, number, season_csv, whole_game  # noqa: E402
+from datafactory.releases import (  # noqa: E402
+    API,
+    due,
+    flag,
+    known_game,
+    none_missing,
+    number,
+    season_csv,
+    whole_game,
+)
 from datafactory.runner import (  # noqa: E402
     BROKEN,
     CHECK_FAILED,
@@ -44,6 +53,7 @@ from datafactory.runner import (  # noqa: E402
     OK,
     Outcome,
     code_version,
+    current_season,
     newest_season,
     run_batch,
 )
@@ -511,7 +521,8 @@ def test_nothing_to_compare_is_a_failed_check():
 
 def release_job(lake, body: bytes, digest: str):
     asset = {"name": "f_2026.csv", "digest": digest, "browser_download_url": "https://x/f"}
-    c, _ = client(Reply(json.dumps({"assets": [asset]}).encode()), Reply(body))
+    listing = json.dumps({"assets": [asset]}).encode()
+    c, _ = client(Reply(listing), Reply(body), Reply(listing), Reply(body))  # asked twice when they differ
     return Job(games_source([]), SEASON, lake, c)
 
 
@@ -575,12 +586,23 @@ def test_a_recent_game_may_be_missing_from_on_off_but_never_half_there(lake, mon
     assert (here(0), here(5), here(10)) == (True, False, True)
 
 
-@pytest.mark.parametrize(("overdue", "ok"), [(5, True), (6, False)])
-def test_a_schedule_that_stops_being_updated_is_noticed(lake, monkeypatch, overdue, ok):
+@pytest.mark.parametrize(
+    ("overdue", "newest", "asked", "ok"),
+    [
+        (15, "2025-12-30", "2025-12-31", True),
+        (16, "2025-12-30", "2025-12-31", False),
+        (0, "2026-04-25", "2026-05-20", False),  # stopped in the playoffs, whose later rounds nobody lists ahead
+        (0, "2026-06-13", "2026-07-20", True),  # the season is played out
+        (0, "2026-05-28", "2026-07-20", False),
+        (0, "2026-02-12", "2026-02-19", True),  # the all-star break
+    ],
+)
+def test_a_schedule_that_stops_being_updated_is_noticed(lake, monkeypatch, overdue, newest, asked, ok):
     monkeypatch.setattr("datafactory.sources.nba_schedule.is_final", lambda season: False)
-    job = Job(nba_schedule.SOURCE, SEASON, lake, None)
+    listing = {"file": f"{nba_schedule.RELEASE}.json", "fetched_at": f"{asked}T00:00:00Z"}
+    job = Job(nba_schedule.SOURCE, SEASON, lake, None, inputs=[listing])
     job.skipped[nba_schedule.OVERDUE] = overdue
-    checks = nba_schedule.checks(job, {"games": [game()], "team_seasons": []})
+    checks = nba_schedule.checks(job, {"games": [game(date=newest)], "team_seasons": []})
     assert next(c.ok for c in checks if c.name == "results keep coming") is ok
 
 
@@ -606,6 +628,12 @@ def test_a_result_is_overdue_a_week_after_its_game(lake, monkeypatch):
     assert dict(job.skipped) == {nba_schedule.OVERDUE: 1, "not played yet": 1}
 
 
+def test_a_nightly_job_moves_to_the_new_season_in_november():
+    assert current_season(dt.date(2027, 10, 31)) == "2026-27"
+    assert current_season(dt.date(2027, 11, 1)) == "2027-28"
+    assert current_season(dt.date(2028, 1, 1)) == "2027-28"
+
+
 def test_a_new_season_opens_in_september():
     assert newest_season(dt.date(2026, 8, 31)) == "2025-26"
     assert newest_season(dt.date(2026, 9, 1)) == "2026-27"
@@ -621,10 +649,91 @@ def test_one_season_runs_with_what_belongs_to_no_season(tmp_path, monkeypatch, c
     assert data_factory.main(["--lake", str(tmp_path), "run", "--season", "2026-27"]) == 0
     assert ran == [("s", "2026-27"), ("ids", "all")]
     ran.clear()
-    monkeypatch.setattr(data_factory, "newest_season", lambda: "2025-26")
+    monkeypatch.setattr(data_factory, "current_season", lambda: "2025-26")
     assert data_factory.main(["--lake", str(tmp_path), "run", "--season", "current"]) == 0
     assert ran == [("s", "2025-26"), ("ids", "all")]
     assert data_factory.main(["--lake", str(tmp_path), "run", "--season", "1999-00"]) == NOT_ALLOWED
+
+
+def test_a_game_ahead_of_the_schedule_waits_and_a_strange_one_fails(lake, monkeypatch):
+    job = Job(nba_on_off.SOURCE, SEASON, lake, None)
+    monkeypatch.setattr("datafactory.releases.is_final", lambda season: False)
+    assert not known_game(job, {}, "0022500009")
+    assert job.skipped == {"game ahead of the schedule's results": 1}
+    for strange in ("0022400009", "22500009", "0072500009"):
+        assert known_game(job, {}, strange)
+    monkeypatch.setattr("datafactory.releases.is_final", lambda season: True)
+    assert known_game(job, {}, "0022500009")
+
+
+def test_an_old_game_that_is_missing_is_named(lake, monkeypatch):
+    publish(lake, [game(1, "2025-12-01"), game(2, "2025-12-02"), game(3, "2025-12-30")])
+    monkeypatch.setattr("datafactory.releases.is_final", lambda season: False)
+    source = Source("child", "C", ("team_seasons",), lambda job: {}, lambda job, t: [], needs=("games",))
+    job = Job(source, SEASON, lake, None)
+    assert none_missing(job, {"0022500001", "0022500002"}).ok
+    gone = none_missing(job, {"0022500001"})
+    assert not gone.ok
+    assert "0022500002" in gone.detail
+    assert none_missing(job, {"0022500001"}, few=1).ok
+
+
+def test_a_recent_game_waits_until_both_box_files_have_it(lake, monkeypatch):
+    games = [game(1, "2025-12-01"), game(2, "2025-12-30"), game(3, "2025-12-30")]
+    ids = [g["game_id"] for g in games]
+    stats = dict.fromkeys(nba_box_scores.THEIR_NAME.values(), "1") | {"minutes": "10:00", "team_id": str(HOME)}
+    person = {"person_id": "1", "first_name": "A", "family_name": "B", "position": "", "plus_minus_points": "0"}
+    files = {
+        "nba_stats_player_boxscores": [{**stats, **person, "game_id": i} for i in ids[1:]],
+        "nba_stats_team_boxscores": [{**stats, "side": "home", "game_id": i} for i in ids[:2]],
+    }
+    monkeypatch.setattr(nba_box_scores, "season_csv", lambda job, tag, name, columns: files[tag])
+    monkeypatch.setattr("datafactory.releases.is_final", lambda season: False)
+    job = Job(nba_box_scores.SOURCE, SEASON, lake, None)
+    monkeypatch.setattr(job, "rows", lambda table: games)
+    tables = nba_box_scores.parse(job)
+    assert [r["game_id"] for r in tables["player_games"]] == ids[1:2]
+    assert [r["game_id"] for r in tables["team_games"]] == ids[:2]  # an old game with half a box stays, and fails
+    assert not next(c for c in nba_box_scores.checks(job, tables) if c.name == "games that are due are here").ok
+
+
+def test_a_file_replaced_after_its_listing_is_asked_for_again(lake):
+    new, name = b"a\n1\n", "x_2026.csv"
+
+    def listing(body: bytes) -> bytes:
+        asset = {
+            "name": name,
+            "digest": "sha256:" + hashlib.sha256(body).hexdigest(),
+            "browser_download_url": "https://x.y/f",
+        }
+        return json.dumps({"assets": [asset]}).encode()
+
+    answers = (listing(b"old"), new, listing(new), new)
+    web, _ = client(*map(Reply, answers), max_bytes=10_000)
+    job = Job(games_source([]), SEASON, lake, web)
+    assert [r["a"] for r in season_csv(job, "t", "x_{year}.csv", ("a",))] == ["1"]
+
+
+def test_what_was_built_on_a_changed_table_is_built_again(tmp_path, monkeypatch, capsys):
+    ran = []
+    lake = Lake(tmp_path)
+    policy = {"ids": rule(name="ids", batches=("all",)), "bios": rule(name="bios", batches=("2025-26",))}
+    sources = {n: Source(n, n, ("games",), None, None, batch_pattern=".*") for n in policy}
+    lake.publish("ids", "all", {"games": [game(1)]}, {"code": "c", "parents": {}})
+    lake.publish("bios", "2025-26", {"games": [game(2)]}, {"code": "c", "parents": {"ids/all/games": "before"}})
+
+    def run_batch(source, batch, *a, offline=False, **k):
+        ran.append((source.name, batch, offline))
+        return Outcome(source.name, batch)
+
+    monkeypatch.setattr(data_factory, "code_version", lambda s: "c")
+    monkeypatch.setattr(data_factory, "load_policy", lambda: {**policy, "new": rule(name="new", batches=("2026-27",))})
+    monkeypatch.setattr(
+        data_factory, "load_sources", lambda: {**sources, "new": Source("new", "n", ("games",), None, None)}
+    )
+    monkeypatch.setattr(data_factory, "run_batch", run_batch)
+    assert data_factory.main(["--lake", str(tmp_path), "run", "--season", "2026-27"]) == 0
+    assert ran == [("ids", "all", False), ("new", "2026-27", False), ("bios", "2025-26", True)]
 
 
 def test_a_whole_game_is_48_minutes_plus_overtimes():
@@ -737,6 +846,14 @@ def test_a_section_of_numbers_goes_and_the_life_story_after_it_stays():
         ("{{NBA Finals Year|1959}}", "1959"),
         ("{{Win\N{EN DASH}loss record|w=67|l=15}}", "67\N{EN DASH}15"),
         ("{{winpct|40|42|record=y}}", "40\N{EN DASH}42"),
+        ("{{winpct|16|1}}", ".941"),
+        ("{{winpct|82|0}}", "1.000"),
+        ("{{frac|5|1|2}}", "5 1/2"),
+        ("{{frac|3|4}}", "3/4"),
+        ("{{convert|23+3/4|ft}}", "23+3/4 ft"),
+        ("{{as of|2025|7|lc=y}}", "as of July 2025"),
+        ("{{nowrap|1=two words}}", "two words"),
+        ("< 5 and y >", "< 5 and y >"),
         ("{{nowrap|[[Page|two words]]}}", "two words"),
         ("{{ill|Florian|de}}", "Florian"),
         ("{{citation needed|date=July 2025}}", ""),

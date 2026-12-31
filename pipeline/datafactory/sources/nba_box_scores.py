@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from collections.abc import Mapping
 
 from datafactory.contracts import BOX, Row
-from datafactory.releases import due, game_dates, known_game, number, season_csv, whole_game
+from datafactory.releases import due, game_dates, known_game, none_missing, number, season_csv, whole_game
 from datafactory.source import Check, Job, Source, share_check
 
 THEIR_NAME = {
@@ -73,7 +73,15 @@ def parse(job: Job) -> dict[str, list[Row]]:
                     **{ours: number(r[theirs]) for ours, theirs in THEIR_NAME.items()},
                 }
             )
-    return {"player_games": players, "team_games": teams}
+    # Two files, updated apart: a recent game that only one of them has waits for the other.
+    alone = {r["game_id"] for r in players} ^ {r["game_id"] for r in teams}
+    waiting = alone - due(job)
+    for _ in waiting:
+        job.skip("recent game with only a player or only a team box score")
+    return {
+        "player_games": [r for r in players if r["game_id"] not in waiting],
+        "team_games": [r for r in teams if r["game_id"] not in waiting],
+    }
 
 
 def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
@@ -112,6 +120,7 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
     )
     lost = sum(0 < summed[t["game_id"], t["team_id"]]["tov"] <= t["tov"] for t in teams)
     return [
+        none_missing(job, {p["game_id"] for p in tables["player_games"]}),
         Check(
             "both teams in every game after preseason",
             wanted <= found,

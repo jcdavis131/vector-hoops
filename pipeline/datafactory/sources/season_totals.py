@@ -1,5 +1,8 @@
 """Season statistics of every player and team, added up from the box scores.
 
+During a season a total holds the games whose box score has come; how many are
+still missing is counted in the manifest. `known_at` is the newest game played.
+
 The league's own season table, already in this repository, is the second opinion
 for the seasons it covers. The sums have to agree in every season.
 """
@@ -32,13 +35,16 @@ def parse(job: Job) -> dict[str, list[Row]]:
         last[g["season_type"]] = max(last[g["season_type"]], g["game_date"])
     players: dict[tuple[int, str], dict[str, int]] = defaultdict(lambda: defaultdict(int))
     teams: dict[tuple[int, str], dict[str, int]] = defaultdict(lambda: defaultdict(int))
-    for p in job.rows("player_games"):
+    boxes, box = job.rows("player_games"), job.rows("team_games")
+    for _ in games.keys() - {t["game_id"] for t in box}:
+        job.skip("game played but not in the totals: its box score has not come")
+    for p in boxes:
         if game := games.get(p["game_id"]):
             total = players[p["player_id"], game["season_type"]]
             total["games"] += 1
             for c in ("started", "seconds", *BOX):
                 total[c] += p[c]
-    for t in job.rows("team_games"):
+    for t in box:
         if game := games.get(t["game_id"]):
             total = teams[t["team_id"], game["season_type"]]
             theirs = game["away_pts" if t["team_id"] == game["home_team_id"] else "home_pts"]
