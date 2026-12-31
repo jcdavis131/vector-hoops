@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>emb_v7 shadow — model card — Vector Hoops</title>
+<style>
+:root{--bg:#0e1220;--card:#171d31;--ink:#eef1ff;--mut:#9aa6c7;--acc:#ffb347;--acc2:#5ee1a0;--bad:#ff7a7a;--line:#2a3352}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1080px;margin:auto;padding:28px 18px 48px}h1{font-size:32px;margin:0 0 4px}h2{font-size:19px;margin:0 0 12px;color:var(--acc)}
+.sub{color:var(--mut);margin-bottom:18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}.wide{grid-column:1/-1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.kpi{background:#10162a;border-radius:12px;padding:12px}
+.kpi b{font-size:24px;display:block}.kpi span{color:var(--mut);font-size:13px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.track{height:18px;background:#10162a;border-radius:9px;overflow:hidden}.fill{height:100%;border-radius:9px}
+.v7{background:linear-gradient(90deg,var(--acc),#ffd27a)}.v14{background:#5b6b9a}.v5{background:repeating-linear-gradient(45deg,#3a4468 0 6px,#2a3352 6px 12px)}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--mut);margin:2px}
+.pass{color:var(--acc2);border-color:var(--acc2)}.warn{color:var(--acc);border-color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+.note{color:var(--mut);font-size:14px}.honest{border-left:4px solid var(--acc);padding-left:12px}
+svg{width:100%;height:auto}text{fill:var(--ink);font:13px system-ui}.small{fill:var(--mut);font-size:11px}
+footer{color:var(--mut);font-size:13px;margin-top:20px}
+</style></head><body><div class="wrap">
+<h1>🏀 Hoops Embedding v7 — Results Card</h1>
+<div class="sub">hoops.dumbmodel.com map · games · analytics &nbsp;·&nbsp; trained 2026-12-31 on nugatron (RTX 4080 Laptop) &nbsp;·&nbsp;
+<span class="tag pass">TRAINING PASS</span><span class="tag warn">PROMOTION NOT PROVEN</span><span class="tag">champion v5 untouched</span></div>
+
+<div class="grid">
+<section class="card wide"><h2>Eval — adjacent-season retrieval (held-out, season split)</h2>
+<div id="chart"></div>
+<p class="note">Solid bars = same protocol (v7 ensemble vs transparent 14-d baseline). Hatched = v5 scoreboard, <b>different protocol</b>
+(val n=761 / test n=790 vs v7 val n=776 / test n=397) — shown for context only, <b>no promotion claim</b> until same-protocol v5 eval runs.</p>
+<table><tr><th>Model</th><th>Val top1</th><th>Val top5</th><th>Test top1</th><th>Test top5</th><th>n val/test</th></tr>
+<tr><td><b>v7 ensemble (3 seeds)</b></td><td><b>.4549</b></td><td><b>.6856</b></td><td><b>.5214</b></td><td><b>.7179</b></td><td>776 / 397</td></tr>
+<tr><td>Transparent 14-d (same protocol)</td><td>.3209</td><td>.5503</td><td>.2872</td><td>.5214</td><td>776 / 397</td></tr>
+<tr><td>MTNN v5 champion (scoreboard, diff. protocol)</td><td>.2668</td><td>.6807</td><td>.438</td><td>.757</td><td>761 / 790</td></tr></table>
+<p class="note">Gain vs same-protocol baseline: <b>+13 to +23 pp</b>. Player-split numbers discarded (leaked via season-split training).
+Promotion bar (SPEC §4): beat v5 on all primary metrics, both splits/schemes; val top1 ≥ .32, test ≥ .48 — floors met on this protocol, v5 head-to-head still owed.</p></section>
+
+<section class="card"><h2>Model overview</h2>
+<svg viewBox="0 0 460 210" role="img" aria-label="architecture diagram">
+<rect x="10" y="20" width="120" height="34" rx="8" fill="#10162a" stroke="#2a3352"/><text x="22" y="42">19 feats · families</text>
+<rect x="10" y="70" width="120" height="34" rx="8" fill="#10162a" stroke="#2a3352"/><text x="22" y="92">mask-aware towers</text>
+<rect x="10" y="120" width="120" height="34" rx="8" fill="#10162a" stroke="#2a3352"/><text x="22" y="142">era robust-z</text>
+<rect x="175" y="70" width="130" height="34" rx="8" fill="#10162a" stroke="#ffb347"/><text x="187" y="92">MHA fusion 4 heads</text>
+<text x="187" y="128" class="small">d_model 128 · family tokens + CLS</text>
+<rect x="345" y="70" width="105" height="34" rx="8" fill="#10162a" stroke="#5ee1a0"/><text x="357" y="92">64-d L2 embed</text>
+<path d="M130 37 L175 80 M130 87 L175 87 M130 137 L175 95 M305 87 L345 87" stroke="#9aa6c7" fill="none"/>
+<text x="10" y="190" class="small">Losses: InfoNCE .65 + SupCon .35 + VICReg .05 · rotation/team set-attention scaffolded, not in this run</text></svg>
+<p class="note">Scaffold also covers rotation (permutation-invariant set attention) + team encoders, ensemble disagreement,
+uncertainty (MC/density/minutes) — 13/13 synthetic contract tests. PBP/shot towers: not yet (PBP corpus = 5 games only).</p></section>
+
+<section class="card"><h2>Training run</h2><div class="kpis">
+<div class="kpi"><b>150×3</b><span>epochs × seeds</span></div><div class="kpi"><b>~5 min</b><span>RTX 4080, exit 0</span></div>
+<div class="kpi"><b>12,966</b><span>player-seasons</span></div><div class="kpi"><b>10,106</b><span>adjacent pairs</span></div>
+<div class="kpi"><b>19</b><span>features</span></div><div class="kpi"><b>torch 2.8</b><span>cu128</span></div></div>
+<p class="note">Artifact <code>embeddings_v7.npz</code> sha <code>243590ee…</code> + checkpoints on PC <code>Desktop\hoops-train\</code>;
+script <code>train_nugatron.py</code>. GPU was already free (llama-server: none running, 0 MiB used) — nothing killed.
+McGlovin never stopped (pid 24772 responding before/after); Ollama qwen3.5:4b verified loaded after.</p></section>
+
+<section class="card"><h2>Data (Phase 0, real only)</h2><div class="kpis">
+<div class="kpi"><b>2,427</b><span>unique PLAYER_IDs</span></div><div class="kpi"><b>30</b><span>seasons 1996–2026</span></div>
+<div class="kpi"><b>11.0k/948/991</b><span>season split rows</span></div><div class="kpi"><b>8/8</b><span>Phase-0 tests</span></div></div>
+<p class="note">Real minutes rebuilt (atlas <code>mpg</code> was per-100-possessions; 9,508 rows &gt;48 → max 43.7, 12,966/12,966 resolved).
+Cluster ids namespaced (bare-<code>c</code> collision across 3 clusterings; join regression 12,966/12,966).
+Honest limits: 120-feature matrix not yet committed, human twin gold n=0, gamelogs 1.65M rows unjoined.</p></section>
+
+<section class="card"><h2>Integration path</h2>
+<p class="note">Shadow-first: <code>?model=v7shadow</code> opt-in, fail-closed to champion, versioned <code>emb_v7_*</code> bundle,
+map uncertainty fading, games post-grade shadow strip (seed/streak/share unchanged), analytics side-by-side twins.
+Promotion = manifest pointer flip at day boundary, Cameron word only; rollback = flip back.</p>
+<p class="honest note"><b>Next:</b> same-protocol v5 eval (n=761/790 definition) → Procrustes-aligned ensemble →
+player-split retrain → shadow integration PR. Shadow PR; promotion on Cameron word only.</p></section>
+</div>
+<footer>Sources: REPORT-NUGATRON.md · SPEC.md · DATA-AUDIT.md · phase0/out/report.json · INTEGRATION.md — 2026-12-31.
+Update-ready: edit the DATA object in assets/emb-v7-card.js; bars re-render.</footer></div>
+<script defer src="/assets/emb-v7-card.js?v=476686db"></script></body></html>
