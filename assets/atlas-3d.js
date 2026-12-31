@@ -17,7 +17,7 @@
  *   between frames, so there is no preserveDrawingBuffer hazard. We still
  *   capture inside requestAnimationFrame after a painted frame, so the
  *   export can never catch a pre-first-frame blank.
- * - Exposes window.VHAtlas { selectedPlayer, size, select, onSelect,
+ * - Exposes window.VHAtlas { selectedPlayer, size, load, select, onSelect,
  *   onReady, exportImage } — the subset home-tonight.js ("Surprise me")
  *   needs. project/dims/highlightTeam/setCap belonged to the cut 2D
  *   modules and are intentionally gone.
@@ -39,13 +39,14 @@
   var handle = null;            // Embed3D handle
   var booted = false;
   var N = 0, NAMES = [], SEASONS = [], SEASON_Y = [], ARCH = [];
-  var indexReady = false, indexWaiters = [];
+  var indexReady = false, indexLoading = false, indexWaiters = [];
   var peersReady = false;
   var selected = -1, twins = [];
   var selectWaiters = [], readyWaiters = [];
 
   /* ---------- data: decode names/seasons like the engine does ---------- */
   function decodeIndex(doc) {
+    indexLoading = false;
     var meta = doc.meta, names = meta.names || [], teams = meta.teams || [];
     var sBase = meta.season_base || 1996;
     var dn = doc.n, mc = doc.m, n = meta.n;
@@ -72,11 +73,13 @@
   function ensureIndex(cb) {
     if (indexReady) { if (cb) cb(); return; }
     if (cb) indexWaiters.push(cb);
-    if (indexWaiters.length > 1) return; // fetch already in flight
+    if (indexLoading) return; // fetch already in flight
+    indexLoading = true;
     fetch(EMBED_URL, { cache: 'force-cache' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(decodeIndex)
       .catch(function () {
+        indexLoading = false;
         indexWaiters = [];
         showError('The atlas data could not be loaded. Check your connection and try again.', function () {
           booted = false; handle = null;
@@ -398,6 +401,7 @@
   window.VHAtlas = {
     selectedPlayer: function () { return selected >= 0 ? { n: NAMES[selected], s: SEASONS[selected] } : null; },
     size: function () { return N; },
+    load: function (cb) { ensureIndex(cb); },
     select: function (i) { ensureIndex(function () { select(i); }); },
     onSelect: function (cb) { selectWaiters.push(cb); },
     onReady: function (cb) {

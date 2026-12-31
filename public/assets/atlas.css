@@ -1014,10 +1014,11 @@ h1{ view-transition-name: vh-title; }
    Faint blue fading from the hero's top edge. Worst-case text over it is
    the hero eyebrow (pencil-text, 11px) at the smallest top padding:
    effective tint alpha ~0.22 -> #EBF2F6 -> 4.54:1, still AA. Night board
-   keeps its void: this block is light-scheme only. */
+   keeps its void: this block is light-scheme only, and off when the Theme
+   control is set to dark. The ellipse reaches zero at the hero's sides. */
 @media (prefers-color-scheme: light){
-  body.home .hero{
-    background-image: linear-gradient(180deg, rgba(169,207,242,.26) 0, rgba(169,207,242,0) 300px);
+  :root:not([data-theme="dark"]) body.home .hero{
+    background-image: radial-gradient(50% 300px at 50% 0, rgba(169,207,242,.26) 0, rgba(169,207,242,0) 100%);
     background-repeat: no-repeat;
   }
 }
@@ -1343,6 +1344,11 @@ details.card--collapsible > summary:focus-visible{ outline: 2px solid var(--focu
   font-family: var(--font-display); font-size: var(--t-xs); font-weight: 700; font-stretch: 112%;
   letter-spacing: 0; color: var(--loteria-red);
 }
+/* a door's ground turns dark at night, where loteria-red is 3.1:1 */
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .card--door .card__n{ color: var(--void-accent); }
+}
+:root[data-theme="dark"] .card--door .card__n{ color: var(--void-accent); }
 .card__title{
   margin: 0;
   font-family: var(--font-display); font-size: var(--t-xl); font-weight: 700;

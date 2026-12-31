@@ -151,31 +151,25 @@
     function mark(e) { if (e.type === 'mousedown' || e.key === 'Enter') intent = Date.now(); }
     if (hero) { hero.addEventListener('mousedown', mark, true); hero.addEventListener('keydown', mark, true); }
     var b = document.getElementById('atlas-surprise');
-    function ready() { var A = window.VHAtlas; return !!(A && A.size && A.size() > 0 && A.select); }
-    // Disabled until the season file has loaded (the atlas's first select).
-    if (b && !ready()) {
-      b.disabled = true;
-      // G2/T2.2: the atlas canvas boots lazily, but the season file (phase 1)
-      // lands eagerly — enable Surprise me as soon as the data is in.
-      try {
-        if (window.VHAtlas && window.VHAtlas.onReady) {
-          window.VHAtlas.onReady(function () { if (b && ready()) b.disabled = false; });
-        }
-      } catch (e) {}
-    }
     try {
       if (window.VHAtlas && window.VHAtlas.onSelect) window.VHAtlas.onSelect(function (p) {
-        if (b && b.disabled && ready()) b.disabled = false;
         if (p && Date.now() - intent < 800) { intent = 0; setTimeout(showMap, 30); }
       });
     } catch (e) {}
     if (!b) return;
+    // Live from the start: the season file is fetched by the first click, not before.
     b.addEventListener('click', function () {
       var A = window.VHAtlas;
-      var n = A && A.size ? A.size() : 0;
-      if (!n || !A.select) return;
-      A.select(Math.floor(Math.random() * n));
+      if (!A || !A.load) return;
+      b.setAttribute('aria-busy', 'true');
+      var t = setTimeout(function () { b.removeAttribute('aria-busy'); }, 8000);
       showMap();
+      A.load(function () {
+        clearTimeout(t);
+        b.removeAttribute('aria-busy');
+        var n = A.size();
+        if (n) A.select(Math.floor(Math.random() * n));
+      });
     });
   }
 

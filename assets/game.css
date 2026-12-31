@@ -129,7 +129,7 @@
 }
 :where(.game--play) #past-name{ margin: 0 0 6px; font-size: var(--t-xl); line-height: 1; }
 :where(.game--play) #past-meta{ text-transform: none; color: var(--fg-2); line-height: 1.45; }
-:where(.game--play) .past-meta__team{ color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+:where(.game--play) .past-meta__team{ color: var(--on-accent); background: var(--accent-2); border-color: var(--accent-2); }
 :where(.game--play) .past-card__hint{
   margin-top: 10px; padding: 6px 8px; font-size: var(--t-sm); color: var(--fg);
   background: var(--surface); border: 1px dashed var(--line-2); border-radius: var(--radius);
