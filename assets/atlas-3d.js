@@ -168,6 +168,8 @@
     /* Concept overlay (per-point colors, direction arrow, home note) lives
        in assets/embed-3d-overlay.js, loaded by index.html alone. */
     if (handle && handle.attachOverlay && window.Embed3DOverlay) handle.attachOverlay(window.Embed3DOverlay);
+    /* "Surprise me" can pick before the map mounts: mark that pick now. */
+    if (selected >= 0) markSelection();
     /* Click-to-select needs NAMES/N, which only ensureIndex fills — and
        until now nothing called it on the boot path (only search focus/input
        did), so a tap before touching search silently selected nothing
@@ -198,16 +200,19 @@
     var name = NAMES[selected];
     twins = window.VHPeers.topK(selected, 3, function (i) { return NAMES[i] && NAMES[i] !== name; });
   }
+  /* Mark the current selection and its twins on the map, once it is mounted. */
+  function markSelection() {
+    if (!handle) return;
+    try {
+      handle.setSelected(selected);
+      handle.setHighlight(twins.map(function (t) { return t.id; }));
+    } catch (e) {}
+  }
   function select(i, opts) {
     opts = opts || {};
     selected = (i == null || i < 0 || i >= N) ? -1 : i;
     computeTwins();
-    if (handle) {
-      try {
-        handle.setSelected(selected);
-        handle.setHighlight(twins.map(function (t) { return t.id; }));
-      } catch (e) {}
-    }
+    markSelection();
     renderReadout();
     var live = $('atlas-live');
     if (live && selected >= 0) live.textContent = NAMES[selected] + ', ' + fmtSeason(SEASONS[selected]) + ' selected.';
@@ -571,7 +576,7 @@
   }
 
   /* ---------- go ---------- */
-  ensurePeers(function () { if (selected >= 0) { computeTwins(); renderReadout(); } });
+  ensurePeers(function () { if (selected >= 0) { computeTwins(); markSelection(); renderReadout(); } });
   ensureArch(function () { if (selected >= 0) renderReadout(); });
   initSearch();
   initConceptPicker();
