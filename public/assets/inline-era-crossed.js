@@ -1,5 +1,5 @@
 /* --- extracted from play/era-crossed.html (the whole quiz): moved out of the page because the site's CSP is script-src 'self' --- */
-/* Era Crossed — pick the true closest modern twin. The quiz ships as per-game
+/* Era Crossed — pick the true closest twin from another era. The quiz ships as per-game
  * JSON subsets (see scripts/build_era_crossed.py): one ~3.5KB game file per
  * visit instead of the whole 459KB pool. 10 rounds dealt per game. */
 (function(){
@@ -113,7 +113,7 @@ function shareCard(){
   x.fillStyle=bg;x.font='700 30px '+mono;
   x.fillText('VECTOR HOOPS \u00B7 ERA CROSSED',36,48);
   x.font='700 22px '+mono;x.globalAlpha=.75;
-  x.fillText('past star \u2192 closest modern twin',36,84);
+  x.fillText('anchor \u2192 closest twin, another era',36,84);
   x.globalAlpha=1;
   x.fillStyle=accent;x.font='800 44px '+disp;
   x.fillText(score+'/'+ROUNDS_PER_GAME+' twins spotted',48,220);

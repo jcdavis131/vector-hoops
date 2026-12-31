@@ -7,6 +7,7 @@ game-archetype names — wrong for 6,849 rows. These tests lock:
 lite `c` == game14 everywhere, registry names == shipped names, and no
 stale pre-rebuild archetype names in the live label arrays.
 """
+
 import json
 import re
 from pathlib import Path
@@ -16,8 +17,7 @@ ASSETS = ROOT / "assets"
 
 # Phase 0 clusters_manifest.json member counts (game14.k8.0..7).
 GAME14_COUNTS = [1690, 1532, 1735, 2091, 1914, 2035, 1004, 965]
-STALE = ["LowVol", "Glass+Rim", "low shot volume", "Low Impact",
-         "Offensive glass, low", "quiet elsewhere"]
+STALE = ["LowVol", "Glass+Rim", "low shot volume", "Low Impact", "Offensive glass, low", "quiet elsewhere"]
 
 
 def load(name):
@@ -31,8 +31,12 @@ def test_lite_c_is_game14_everywhere():
     for p in players:
         counts[p["c"]] += 1
     assert counts == GAME14_COUNTS
-    for name in ["vectors_lite.json", "vectors_search_lite.json",
-                 "vectors_search_lite_pos.json", "vectors_map_lite.json"]:
+    for name in [
+        "vectors_lite.json",
+        "vectors_search_lite.json",
+        "vectors_search_lite_pos.json",
+        "vectors_map_lite.json",
+    ]:
         doc = load(name)
         assert doc.get("clusterNamespace") == "game14.k8", name
         for j, row in enumerate(doc["players"]):
@@ -68,11 +72,14 @@ def test_registry_names_match_shipped_data():
 
 
 def test_no_stale_archetype_names_in_live_labels():
-    for rel in ["assets/atlas-map.js", "assets/play-engine.js",
-                "assets/past-modern-game.js",
-                "assets/inline-twenty-questions.js",
-                "assets/lemmino/player-court-skill-story.js",
-                "scripts/build_twenty_questions.py"]:
+    for rel in [
+        "assets/atlas-map.js",
+        "assets/play-engine.js",
+        "assets/past-modern-game.js",
+        "assets/inline-twenty-questions.js",
+        "assets/lemmino/player-court-skill-story.js",
+        "scripts/build_twenty_questions.py",
+    ]:
         text = (ROOT / rel).read_text(encoding="utf-8")
         for stale in STALE:
             assert stale not in text, (rel, stale)

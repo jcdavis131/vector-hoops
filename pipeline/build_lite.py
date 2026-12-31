@@ -19,6 +19,7 @@ field are preserved byte-for-byte in value. Stdlib only.
 
 Run: python3 pipeline/build_lite.py [--check]
 """
+
 import json
 import sys
 from pathlib import Path
@@ -27,8 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 NAMESPACE = "game14.k8"
 # Index-aligned lite files: row j (or row["i"]) is vectors.json players[i].
-INDEXED = ["vectors_lite.json", "vectors_search_lite.json",
-           "vectors_search_lite_pos.json", "vectors_map_lite.json"]
+INDEXED = ["vectors_lite.json", "vectors_search_lite.json", "vectors_search_lite_pos.json", "vectors_map_lite.json"]
 # Name/season-keyed lite file.
 KEYED = ["players_lite.json"]
 
@@ -59,16 +59,14 @@ def main(check=False):
         stamped = doc.get("clusterNamespace") != NAMESPACE
         doc["clusterNamespace"] = NAMESPACE
         changed_total += changed
-        print(f"{name}: {len(rows)} rows, {changed} c values re-derived"
-              f"{' + namespace stamp' if stamped else ''}")
+        print(f"{name}: {len(rows)} rows, {changed} c values re-derived{' + namespace stamp' if stamped else ''}")
         if not check and (changed or stamped):
             with open(ASSETS / name, "w", encoding="utf-8") as f:
                 json.dump(doc, f, separators=(",", ":"), ensure_ascii=False)
     if check and changed_total:
         print(f"CHECK FAILED: {changed_total} stale c values", file=sys.stderr)
         return 1
-    print("OK — lite c is game14.k8 everywhere" if not changed_total
-          else f"fixed {changed_total} stale c values")
+    print("OK — lite c is game14.k8 everywhere" if not changed_total else f"fixed {changed_total} stale c values")
     return 0
 
 
