@@ -9,7 +9,14 @@ def read(p):
 
 def test_four_hubs_grouped_drawer():
     nav = read("assets/site-nav.js")
-    for x in ["label: 'Play'", "label: 'The Map'", "label: 'Players'", "label: 'Learn'", "hub: 'Play'", "explore-group"]:
+    for x in [
+        "label: 'Play'",
+        "label: 'The Map'",
+        "label: 'Players'",
+        "label: 'Learn'",
+        "hub: 'Play'",
+        "explore-group",
+    ]:
         assert x in nav
     assert "12,966 seasons</span>" not in nav
 
