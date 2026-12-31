@@ -16,7 +16,7 @@
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
 .note{color:var(--mut);font-size:14px}.honest{border-left:4px solid var(--acc);padding-left:12px}
 svg{width:100%;height:auto}text{fill:var(--ink);font:13px system-ui}.small{fill:var(--mut);font-size:11px}
-footer{color:var(--mut);font-size:13px;margin-top:20px}
+.card-foot{color:var(--mut);font-size:13px;margin-top:20px}
 </style></head><body><div class="wrap">
 <h1>🏀 Hoops Embedding v7 — Results Card</h1>
 <div class="sub">hoops.dumbmodel.com map · games · analytics &nbsp;·&nbsp; trained 2026-12-31 on nugatron (RTX 4080 Laptop) &nbsp;·&nbsp;
@@ -69,6 +69,22 @@ Promotion = manifest pointer flip at day boundary, Cameron word only; rollback =
 <p class="honest note"><b>Next:</b> same-protocol v5 eval (n=761/790 definition) → Procrustes-aligned ensemble →
 player-split retrain → shadow integration PR. Shadow PR; promotion on Cameron word only.</p></section>
 </div>
-<footer>Sources: REPORT-NUGATRON.md · SPEC.md · DATA-AUDIT.md · phase0/out/report.json · INTEGRATION.md — 2026-12-31.
-Update-ready: edit the DATA object in assets/emb-v7-card.js; bars re-render.</footer></div>
-<script defer src="/assets/emb-v7-card.js?v=476686db"></script></body></html>
+<p class="card-foot">Sources: REPORT-NUGATRON.md · SPEC.md · DATA-AUDIT.md · phase0/out/report.json · INTEGRATION.md — 2026-12-31.
+Update-ready: edit the DATA object in assets/emb-v7-card.js; bars re-render.</p></div>
+<script defer src="/assets/emb-v7-card.js?v=476686db"></script>
+<!-- footer:stamped -->
+<footer class="site-footer">
+  <nav class="site-footer__sitemap" aria-label="Sitemap">
+    <div class="site-footer__col">
+      <a href="/games">Play</a>
+      <a href="/#atlas">The Map</a>
+      <a href="/players">Players</a>
+      <a href="/guide">Learn</a>
+      <a href="https://github.com/jcdavis131/vector-hoops" rel="noopener">GitHub</a>
+      <a href="https://dumbmodel.com" rel="noopener">dumbmodel</a>
+    </div>
+  </nav>
+  <p class="site-footer__attribution">Scores and stats from stats.nba.com and ESPN · A <a href="https://dumbmodel.com">dumbmodel</a> project</p>
+</footer>
+<!-- /footer:stamped -->
+</body></html>
