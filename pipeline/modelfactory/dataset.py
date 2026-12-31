@@ -8,9 +8,10 @@ Three origins, one shape:
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -18,14 +19,15 @@ import numpy as np
 from artifact_io import sha256_file
 from composite_v2 import IDENTITY_FEATURES
 from datafactory.contracts import BOX
-from seasons import TRAIN_LAST_START_YEAR, VAL_LAST_START_YEAR
+from seasons import TRAIN_LAST_START_YEAR, VAL_LAST_START_YEAR, is_final
 
-from modelfactory.store import Store, StoreError, arrays_sha256
+from modelfactory.store import Store, StoreError, arrays_sha256, fingerprint
 
 if TYPE_CHECKING:
     from datafactory.lake import Lake
 
 TRAIN, VAL, TEST = 0, 1, 2
+VAL_YEARS = VAL_LAST_START_YEAR - TRAIN_LAST_START_YEAR
 MIN_SECONDS = 500 * 60  # fewer minutes than this say little about a player
 
 
@@ -40,6 +42,7 @@ class Dataset:
     name: np.ndarray
     features: list[str]
     targets: list[int]  # columns a model may be asked to predict for the next season
+    train_through: int  # start year of the last training season; the two after it are validation
 
     @property
     def fixed_facts(self) -> list[int]:
@@ -49,12 +52,19 @@ class Dataset:
     @property
     def split(self) -> np.ndarray:
         """By the season a row describes, so a model never trains on a later year than it is tested on."""
-        late = self.season_start > TRAIN_LAST_START_YEAR
-        return np.where(late, np.where(self.season_start > VAL_LAST_START_YEAR, TEST, VAL), TRAIN)
+        late = self.season_start > self.train_through
+        return np.where(late, np.where(self.season_start > self.train_through + VAL_YEARS, TEST, VAL), TRAIN)
+
+    def keys(self) -> list[tuple[int, int]]:
+        return list(zip(self.player_id.tolist(), self.season_start.tolist(), strict=True))
+
+    def only(self, rows: np.ndarray) -> Dataset:
+        per_row = ("player_id", "season_start", "x", "mask", "label", "name")
+        return replace(self, **{f: getattr(self, f)[rows] for f in per_row})
 
     def next_row(self) -> np.ndarray:
         """For each row, the same player's row one season later, or -1."""
-        at = {k: i for i, k in enumerate(zip(self.player_id.tolist(), self.season_start.tolist(), strict=True))}
+        at = {k: i for i, k in enumerate(self.keys())}
         return np.array([at.get((p, s + 1), -1) for p, s in at], dtype=np.int64)
 
 
@@ -65,6 +75,7 @@ def load(store: Store, dataset_id: str) -> Dataset:
         **store.arrays("datasets", dataset_id, "data.npz"),
         features=about["features"],
         targets=about["targets"],
+        train_through=about["train_through"],
     )
 
 
@@ -80,8 +91,9 @@ def freeze(
     features: list[str],
     targets: list[str],
     about: dict[str, Any],
+    train_through: int = TRAIN_LAST_START_YEAR,
 ) -> str:
-    """Save it under a name made from its content. The same content gives the same name."""
+    """Save it under a name made from its content, its meaning included. The same content gives the same name."""
     if len(set(keys)) != len(keys):
         raise StoreError("a player has two rows for one season")
     x, mask = np.asarray(x, np.float32), np.asarray(mask, np.float32)
@@ -97,10 +109,10 @@ def freeze(
         "label": np.asarray(label, np.int64)[order],
         "name": np.asarray(name, dtype=str)[order],
     }
-    dataset_id = f"{kind}-{arrays_sha256(arrays)[:12]}"
+    meaning = {"features": features, "targets": [features.index(t) for t in targets], "train_through": train_through}
+    dataset_id = f"{kind}-{fingerprint([arrays_sha256(arrays), meaning])}"
     if dataset_id not in store.names("datasets"):
-        columns = [features.index(t) for t in targets]
-        record = {"kind": kind, "rows": len(keys), "features": features, "targets": columns, **about}
+        record = {"kind": kind, "rows": len(keys), **meaning, **about}
         store.save("datasets", dataset_id, record, {"data.npz": arrays})
     return dataset_id
 
@@ -109,7 +121,7 @@ def _file(path: Path) -> dict[str, str]:
     return {"file": path.name, "sha256": sha256_file(path)}
 
 
-def from_matrix(store: Store, folder: Path) -> str:
+def from_matrix(store: Store, folder: Path, train_through: int = TRAIN_LAST_START_YEAR) -> str:
     matrix, manifest = folder / "train_matrix.npz", folder / "feature_manifest.json"
     about = json.loads(manifest.read_text(encoding="utf-8"))
     with np.load(matrix, allow_pickle=False) as z:
@@ -123,6 +135,7 @@ def from_matrix(store: Store, folder: Path) -> str:
             name=z["name"],
             features=about["features"],
             targets=about["game_features"],
+            train_through=train_through,
             about={
                 "inputs": [_file(matrix), _file(manifest)],
                 "terms": "Unresolved: part of it comes from Basketball-Reference, whose terms bar training AI models.",
@@ -130,7 +143,7 @@ def from_matrix(store: Store, folder: Path) -> str:
         )
 
 
-def from_rows(store: Store, path: Path) -> str:
+def from_rows(store: Store, path: Path, train_through: int = TRAIN_LAST_START_YEAR) -> str:
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     game = [f"game_{i}" for i in range(len(rows[0]["v14"]))]
     extra = ("total_min_real", "mpg_real", "gp_real", "position", "salary")
@@ -148,6 +161,7 @@ def from_rows(store: Store, path: Path) -> str:
         name=[r["name"] for r in rows],
         features=[*game, *extra],
         targets=game,
+        train_through=train_through,
         about={
             "inputs": [_file(path)],
             "row_keys": {str(r["row_id"]): [r["player_id"], r["season_start"]] for r in rows},
@@ -156,15 +170,16 @@ def from_rows(store: Store, path: Path) -> str:
     )
 
 
-def from_lake(store: Store, lake: Lake, before: str) -> str:
+def from_lake(store: Store, lake: Lake, before: str, train_through: int = TRAIN_LAST_START_YEAR) -> str:
     """Regular-season rates per 36 minutes, in units of that season's own spread.
 
-    A season enters only once it is over, because its totals are dated by its last game.
+    A season enters only once it is over. That is asked twice: on the cutoff date, and on
+    the day its totals were built, since a batch nobody refreshed may stop halfway.
     """
     ended = {
-        r["season"]
-        for r in lake.known_before("team_season_totals", before)
-        if r["season_type"] == "regular" and r["games"] >= 60
+        m["batch"]
+        for m in lake.published("player_season_totals")
+        if all(is_final(m["batch"], dt.date.fromisoformat(day[:10])) for day in (before, m["built_at"]))
     }
     rows = [
         r
@@ -182,7 +197,7 @@ def from_lake(store: Store, lake: Lake, before: str) -> str:
         x[of] = np.clip((x[of] - x[of].mean(0)) / np.maximum(x[of].std(0), 1e-6), -4, 4)
     parents = {
         f"{m['source']}/{m['batch']}/{t}": m["tables"][t]["sha256"]
-        for t in ("player_season_totals", "team_season_totals", "player_games")
+        for t in ("player_season_totals", "player_games")
         for m in lake.published(t)
     }
     return freeze(
@@ -195,5 +210,6 @@ def from_lake(store: Store, lake: Lake, before: str) -> str:
         name=[names.get(r["player_id"], "") for r in rows],
         features=features,
         targets=features,
+        train_through=train_through,
         about={"before": before, "parents": parents, "terms": "See datafactory/policy.json."},
     )

@@ -1,12 +1,13 @@
 """Where datasets, runs and comparisons live, and how they get there.
 
-  datasets/<id>/data.npz, manifest.json          a frozen training set
-  runs/<id>/run.json, embedding.npz, seed-*.npz  one recipe on one dataset
-  comparisons/<a>--<b>.json                      how two runs differ
-  test-looks.jsonl                               each time the test split was opened
+  datasets/<id>/record.json, data.npz               a frozen training set
+  runs/<id>/record.json, embedding.npz, seed-*.npz  one recipe on one dataset
+  comparisons/<a>--<b>.json                         how two runs differ
+  test-looks.jsonl                                  each time the test split was opened
 
-The JSON file is written last and names every other file by its hash, so a folder
-without one is unfinished and a folder that does not match one is damaged.
+record.json is written last, never replaced, and names every array file by its
+hash and itself by its own. So a folder without one is unfinished, and a folder
+that does not match one is damaged.
 """
 
 from __future__ import annotations
@@ -65,23 +66,30 @@ class Store:
         return self.root / kind / name
 
     def save(self, kind: str, name: str, about: dict[str, Any], files: Mapping[str, Mapping[str, np.ndarray]]) -> None:
-        """Arrays first, the record last."""
+        """Arrays first, the record last. What is finished stays as it is."""
         folder = self.folder(kind, name)
+        if (folder / "record.json").exists():
+            raise StoreError(f"{kind}/{name} is finished and will not be replaced")
         folder.mkdir(parents=True, exist_ok=True)
         for file, arrays in files.items():
             atomic_savez(folder / file, **arrays)
         hashes = {p.name: sha256_file(p) for p in sorted(folder.glob("*.npz"))}
-        atomic_write_json(folder / "record.json", {**about, "saved_at": now(), "files": hashes}, indent=1)
+        # As it will read back: JSON turns tuples into lists and number keys into text.
+        record = json.loads(json.dumps({**about, "saved_at": now(), "files": hashes}))
+        atomic_write_json(folder / "record.json", {**record, "itself": fingerprint(record)}, indent=1)
 
     def record(self, kind: str, name: str) -> dict[str, Any]:
         path = self.folder(kind, name) / "record.json"
         try:
-            return json.loads(path.read_text(encoding="utf-8"))
+            record = json.loads(path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             have = ", ".join(self.names(kind)) or "none"
             raise StoreError(f"no finished {kind[:-1]} {name!r}; there are: {have}") from None
         except ValueError as e:
             raise StoreError(f"{path} is damaged") from e
+        if record.pop("itself", None) != fingerprint(record):
+            raise StoreError(f"{path} was changed after it was written")
+        return record
 
     def arrays(self, kind: str, name: str, file: str) -> dict[str, np.ndarray]:
         """Checked against the record, so an edited file is never mistaken for the real one."""
@@ -105,7 +113,12 @@ class Store:
         bad = []
         for kind in ("datasets", "runs"):
             for name in self.names(kind):
-                for file, want in self.record(kind, name)["files"].items():
+                try:
+                    files = self.record(kind, name)["files"]
+                except StoreError:
+                    bad.append(f"{kind}/{name}/record.json")
+                    continue
+                for file, want in files.items():
                     path = self.folder(kind, name) / file
                     if not path.exists() or sha256_file(path) != want:
                         bad.append(f"{kind}/{name}/{file}")

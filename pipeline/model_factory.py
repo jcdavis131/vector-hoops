@@ -9,11 +9,14 @@
   python pipeline/model_factory.py compare RUN RUN             how far apart two maps are (Procrustes)
   python pipeline/model_factory.py judge RUN [RUN]             which is better, and is it proven
   python pipeline/model_factory.py board                       every dataset and run
-  python pipeline/model_factory.py verify                      re-hash everything
+  python pipeline/model_factory.py verify                      re-hash every dataset and run
+
+prepare takes --train-through YEAR, the start year of the last season to learn
+from (2021 if left out); the two seasons after it are validation, the rest test.
 
 --store DIR (or HOOPS_MODELS) says where models are kept; the default is
 pipeline/data/models, which git ignores. Exit codes: 0 done (judge: better),
-1 not proven, worse, not comparable or damaged, 4 missing, busy or refused, 5 not understood.
+1 not proven, worse, not comparable or damaged, 3 the program itself failed, 4 missing, busy or refused, 5 not understood.
 Nothing here ships a model: pipeline/promote.py does, when the owner says so.
 """
 
@@ -22,14 +25,18 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import traceback
+from contextlib import nullcontext
 from pathlib import Path
 from typing import NoReturn
 
 from datafactory.lake import Lake, LakeError
 from modelfactory import dataset, jobs
 from modelfactory.store import Store, StoreError
+from seasons import TRAIN_LAST_START_YEAR
 
-OK, NOT_PROVEN, REFUSED, USAGE = 0, 1, 4, 5
+OK, NOT_PROVEN, BROKE, REFUSED, USAGE = 0, 1, 3, 4, 5
+CHANGES = ("prepare", "train", "retrain", "add")  # these take the store for themselves
 DATA = Path(__file__).resolve().parent / "data"
 
 
@@ -40,13 +47,13 @@ class Parser(argparse.ArgumentParser):
 
 def cmd_prepare(args: argparse.Namespace, store: Store) -> int:
     if args.kind == "matrix":
-        made = dataset.from_matrix(store, Path(args.origin or DATA))
+        made = dataset.from_matrix(store, Path(args.origin or DATA), args.train_through)
     elif not args.origin:
         raise StoreError(f"prepare {args.kind} needs a {'date' if args.kind == 'lake' else 'file'}")
     elif args.kind == "rows":
-        made = dataset.from_rows(store, Path(args.origin))
+        made = dataset.from_rows(store, Path(args.origin), args.train_through)
     else:
-        made = dataset.from_lake(store, Lake(args.lake), args.origin)
+        made = dataset.from_lake(store, Lake(args.lake), args.origin, args.train_through)
     data = dataset.load(store, made)
     seasons = f"{data.season_start.min()} to {data.season_start.max()}"
     print(f"{made}: {len(data.player_id):,} rows, {len(data.features)} statistics, seasons starting {seasons}")
@@ -55,6 +62,7 @@ def cmd_prepare(args: argparse.Namespace, store: Store) -> int:
 
 def cmd_train(args: argparse.Namespace, store: Store) -> int:
     settings = jobs.read_recipe(args.recipe)
+    _say_terms(store, args.dataset)
     return _show_run(store, jobs.train(store, args.recipe, settings, args.dataset, args.seeds, args.device))
 
 
@@ -64,10 +72,17 @@ def cmd_retrain(args: argparse.Namespace, store: Store) -> int:
         raise StoreError(f"{args.run} was trained elsewhere, so its recipe is not known here")
     if old["dataset"] == args.dataset:
         raise StoreError(f"{args.run} already is that recipe on {args.dataset}")
+    _say_terms(store, args.dataset)
     made = jobs.train(
         store, old["recipe_name"], old["recipe"], args.dataset, old["seeds"], args.device, parent=args.run
     )
     return _show_run(store, made)
+
+
+def _say_terms(store: Store, dataset_id: str) -> None:
+    """The owner decides what may be trained on. This only makes sure nobody forgets to ask."""
+    if (terms := store.record("datasets", dataset_id).get("terms") or "").startswith("Unresolved"):
+        print(f"rights to this data: {terms}")
 
 
 def cmd_add(args: argparse.Namespace, store: Store) -> int:
@@ -88,9 +103,9 @@ def _show_run(store: Store, run_id: str) -> int:
 
 
 def cmd_compare(args: argparse.Namespace, store: Store) -> int:
-    found = jobs.compare(store, args.a, args.b)
+    found = jobs.compare(store, args.a, args.b, final=args.final)
     print(
-        f"{found['a']}\n{found['b']}\nmeasured on {found['measured_on']:,} later rows of {found['shared_rows']:,} shared"
+        f"{found['a']}\n{found['b']}\nmeasured on {found['measured_on']:,} {found['split']} rows of {found['shared_rows']:,} shared"
     )
     print(f"\n{'':22}{'Procrustes':>12}{'CKA':>8}{'neighbours':>12}")
     for name, words in (("between", "these two runs"), ("seeds", "seeds of one run"), ("chance", "shuffled rows")):
@@ -144,6 +159,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("kind", choices=("matrix", "rows", "lake"))
     p.add_argument("origin", nargs="?", help="a folder, a file, or a cutoff date")
     p.add_argument("--lake", help="the data factory's folder")
+    p.add_argument(
+        "--train-through", type=int, default=TRAIN_LAST_START_YEAR, help="start year of the last training season"
+    )
     p = commands.add_parser("train")
     p.add_argument("recipe")
     p.add_argument("dataset")
@@ -162,6 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     p = commands.add_parser("compare")
     p.add_argument("a")
     p.add_argument("b")
+    p.add_argument("--final", action="store_true", help="measure on the test split; every look is counted")
     p = commands.add_parser("judge")
     p.add_argument("a")
     p.add_argument("b", nargs="?")
@@ -171,11 +190,14 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     store = Store(args.store)
     try:
-        with store.only_me():
+        with store.only_me() if args.command in CHANGES or getattr(args, "final", False) else nullcontext():
             return globals()[f"cmd_{args.command}"](args, store)
     except (StoreError, LakeError, ValueError, OSError) as e:
         print(e)
         return REFUSED
+    except Exception:
+        traceback.print_exc()
+        return BROKE
 
 
 if __name__ == "__main__":

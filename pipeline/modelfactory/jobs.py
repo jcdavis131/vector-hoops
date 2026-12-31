@@ -6,16 +6,15 @@ import hashlib
 import json
 import subprocess
 from collections.abc import Iterable
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
-from artifact_io import atomic_savez, atomic_write_json, env_versions, git_state
-from seasons import TRAIN_LAST_START_YEAR, VAL_LAST_START_YEAR
+from artifact_io import atomic_savez, atomic_write_json, env_versions, git_state, sha256_file
 
 from modelfactory import align, measure
-from modelfactory.dataset import TEST, TRAIN, VAL, Dataset, load
+from modelfactory.dataset import TEST, TRAIN, VAL, VAL_YEARS, Dataset, load
 from modelfactory.store import Store, StoreError, fingerprint
 
 HERE = Path(__file__).resolve().parent
@@ -31,10 +30,10 @@ def read_recipe(name: str) -> dict[str, Any]:
 
 
 def code_version() -> str:
-    """Changes when anything that shapes a trained model does."""
+    """Changes when any file of the model factory does."""
     digest = hashlib.sha256()
-    for name in ("trainer.py", "dataset.py", "align.py"):
-        digest.update((HERE / name).read_bytes().replace(b"\r\n", b"\n"))
+    for path in sorted(HERE.glob("*.py")):
+        digest.update(path.name.encode() + path.read_bytes().replace(b"\r\n", b"\n"))
     return digest.hexdigest()[:12]
 
 
@@ -79,9 +78,11 @@ def train(
     folder = store.folder("runs", run_id)
     folder.mkdir(parents=True, exist_ok=True)
     for seed in seeds:
-        if (folder / f"seed-{seed}.npz").exists():
+        file, receipt = folder / f"seed-{seed}.npz", folder / f"seed-{seed}.json"
+        if _is_receipt_for(receipt, run_id, seed, file):
             continue
-        atomic_savez(folder / f"seed-{seed}.npz", **fit(data, recipe, seed, device))
+        atomic_savez(file, **fit(data, recipe, seed, device))
+        atomic_write_json(receipt, {"run": run_id, "seed": seed, "sha256": sha256_file(file)})
         print(f"  seed {seed} done", flush=True)
     each = [_seed(folder, seed) for seed in seeds]
     whole = align.average([s["embedding"] for s in each])
@@ -89,12 +90,21 @@ def train(
     if parent:
         arrays["in_parent_frame"] = _in_frame_of(store, parent, data, whole)
     about |= {"recipe_name": recipe_name, "git": git_state(HERE), "origin": "trained here"}
-    about["trained_through"] = TRAIN_LAST_START_YEAR
+    about |= {"trained_through": data.train_through, "terms": store.record("datasets", dataset_id).get("terms")}
     about["validation"] = _report(data, [s["embedding"] for s in each], whole, VAL)
     if recipe.next_season:
         about["validation"]["next_season"] = _foresight(data, [s["next_season"] for s in each], VAL)
     store.save("runs", run_id, about, {"embedding.npz": arrays})
     return run_id
+
+
+def _is_receipt_for(receipt: Path, run_id: str, seed: int, file: Path) -> bool:
+    """Whether a stopped run left this seed whole. A copied or cut file has no matching receipt."""
+    try:
+        said = json.loads(receipt.read_text(encoding="utf-8"))
+        return said == {"run": run_id, "seed": seed, "sha256": sha256_file(file)}
+    except (OSError, ValueError):
+        return False
 
 
 def _seed(folder: Path, seed: int) -> dict[str, np.ndarray]:
@@ -103,19 +113,19 @@ def _seed(folder: Path, seed: int) -> dict[str, np.ndarray]:
 
 
 def _in_frame_of(store: Store, parent: str, data: Dataset, e: np.ndarray) -> np.ndarray:
-    """The new map turned to lie on its parent's, so anything drawn on the old one still reads the same."""
-    old_data, old = load(store, store.record("runs", parent)["dataset"]), whole_map(store, parent)
-    at = {k: i for i, k in enumerate(_keys(old_data))}
-    both = [(i, at[k]) for i, k in enumerate(_keys(data)) if k in at]
+    """The new map turned to lie on its parent's, so anything drawn on the old one still reads the same.
+
+    The parent may itself lie on an older one, so a line of retrained maps keeps one frame.
+    """
+    old_data, maps = load(store, store.record("runs", parent)["dataset"]), store.arrays("runs", parent, "embedding.npz")
+    old = maps.get("in_parent_frame", maps["embedding"])
+    at = {k: i for i, k in enumerate(old_data.keys())}
+    both = [(i, at[k]) for i, k in enumerate(data.keys()) if k in at]
     if not both or old.shape[1] > e.shape[1]:
         raise StoreError(f"{parent} shares no rows with the new data, or has a wider map")
     new_rows, old_rows = np.array(both).T
     wide, target = align.pad(e, old)
     return (wide @ align.turn(wide[new_rows], target[old_rows])).astype(np.float32)
-
-
-def _keys(data: Dataset) -> list[tuple[int, int]]:
-    return list(zip(data.player_id.tolist(), data.season_start.tolist(), strict=True))
 
 
 def free_answers(data: Dataset) -> dict[str, np.ndarray]:
@@ -154,7 +164,9 @@ def add(store: Store, name: str, path: Path, dataset_id: str, note: str, trained
     """
     data, about = load(store, dataset_id), store.record("datasets", dataset_id)
     with np.load(path, allow_pickle=False) as z:
-        e = z["emb"] if "emb" in z.files else z["E"]
+        if not {"emb", "E"} & set(z.files):
+            raise StoreError(f"{path.name} holds no embedding named emb or E")
+        e = z["emb" if "emb" in z.files else "E"]
         if "player_id" in z.files:
             keys = [(int(p), int(str(s)[:4])) for p, s in zip(z["player_id"], z["season"], strict=True)]
         elif "row_keys" in about:
@@ -162,15 +174,18 @@ def add(store: Store, name: str, path: Path, dataset_id: str, note: str, trained
         else:
             raise StoreError(f"{path.name} does not say which player and season each row is")
     at = {k: i for i, k in enumerate(keys)}
-    if missing := [k for k in _keys(data) if k not in at]:
+    if len(at) != len(keys):
+        raise StoreError(f"{path.name} has two rows for one player and season")
+    if missing := [k for k in data.keys() if k not in at]:
         raise StoreError(f"{path.name} has no row for {len(missing)} of {len(data.player_id)} rows of {dataset_id}")
-    e = np.asarray(e, np.float32)[[at[k] for k in _keys(data)]]
+    e = np.asarray(e, np.float32)[[at[k] for k in data.keys()]]
     if not np.isfinite(e).all():
         raise StoreError(f"{path.name} holds values that are not numbers")
     record = {"dataset": dataset_id, "seeds": [], "origin": f"{path.name}: {note}", "device": "", "parent": None}
     record |= {"trained_through": trained_through, "validation": _report(data, [], e, VAL)}
-    run_id = f"{name}-{fingerprint([dataset_id, hashlib.sha256(e.tobytes()).hexdigest()])}"
-    store.save("runs", run_id, record, {"embedding.npz": {"embedding": e}})
+    run_id = f"{name}-{fingerprint([dataset_id, trained_through, hashlib.sha256(e.tobytes()).hexdigest()])}"
+    if run_id not in store.names("runs"):
+        store.save("runs", run_id, record, {"embedding.npz": {"embedding": e}})
     return run_id
 
 
@@ -179,36 +194,43 @@ def whole_map(store: Store, run_id: str) -> np.ndarray:
 
 
 def seed_maps(store: Store, run_id: str) -> list[np.ndarray]:
-    """Every seed's own map, or the only one there is."""
-    seeds = store.record("runs", run_id)["seeds"]
-    return [store.arrays("runs", run_id, f"seed-{s}.npz")["embedding"] for s in seeds] or [whole_map(store, run_id)]
+    """Every seed's own map. None are known of a run that was trained elsewhere."""
+    return [store.arrays("runs", run_id, f"seed-{s}.npz")["embedding"] for s in store.record("runs", run_id)["seeds"]]
 
 
 def shared(store: Store, a: str, b: str) -> tuple[Dataset, np.ndarray, np.ndarray]:
-    """The rows both runs know: a's dataset, and for each shared row its place in a and in b."""
+    """The rows both runs know: a's dataset, and for each shared row its place in a and in b.
+
+    The dataset is split by the later of the two, so neither run trained on what is held out.
+    """
     da, db = (load(store, store.record("runs", r)["dataset"]) for r in (a, b))
-    at = {k: i for i, k in enumerate(_keys(db))}
-    both = [(i, at[k]) for i, k in enumerate(_keys(da)) if k in at]
+    at = {k: i for i, k in enumerate(db.keys())}
+    both = [(i, at[k]) for i, k in enumerate(da.keys()) if k in at]
     if not both:
         raise StoreError(f"{a} and {b} have no player and season in common")
     ia, ib = np.array(both).T
-    return da, ia, ib
+    return replace(da, train_through=max(da.train_through, db.train_through)), ia, ib
 
 
-def compare(store: Store, a: str, b: str) -> dict[str, Any]:
+def compare(store: Store, a: str, b: str, *, final: bool = False) -> dict[str, Any]:
+    """How far apart two maps are, fitted on training seasons and measured on validation ones."""
     data, ia, ib = shared(store, a, b)
-    fit, held = np.flatnonzero(data.split[ia] == TRAIN), np.flatnonzero(data.split[ia] != TRAIN)
+    split = TEST if final else VAL
+    fit, held = np.flatnonzero(data.split[ia] == TRAIN), np.flatnonzero(data.split[ia] == split)
     if min(len(fit), len(held)) <= 2 * align.NEIGHBOURS:
         raise StoreError("too few shared rows to compare: both early and late seasons are needed")
-    ours, theirs = ([e[i] for e in seed_maps(store, r)] for r, i in ((a, ia), (b, ib)))
-    far = align.procrustes(whole_map(store, a)[ia], whole_map(store, b)[ib], fit, held)[1]
+    # Every use of a map looks at directions only, so lengths are left out here too.
+    ours, theirs = ([measure.unit(e[i]) for e in seed_maps(store, r)] for r, i in ((a, ia), (b, ib)))
+    whole = [measure.unit(whole_map(store, r)[i]) for r, i in ((a, ia), (b, ib))]
+    far = align.procrustes(*whole, fit, held)[1]
     rows = ia[held]
     result = {
         "a": a,
         "b": b,
         "shared_rows": len(ia),
         "measured_on": len(held),
-        **align.compare(ours, theirs, fit, held),
+        "split": "test" if final else "validation",
+        **align.compare(ours or whole[:1], theirs or whole[1:], fit, held),
         "by_season": {
             str(s): round(float(far[data.season_start[rows] == s].mean()), 4)
             for s in np.unique(data.season_start[rows])
@@ -224,64 +246,81 @@ def compare(store: Store, a: str, b: str) -> dict[str, Any]:
     }
     folder = store.root / "comparisons"
     folder.mkdir(parents=True, exist_ok=True)
-    atomic_write_json(folder / f"{a}--{b}.json", result, indent=1)
+    atomic_write_json(folder / f"{a}--{b}{'--final' if final else ''}.json", result, indent=1)
+    if final:
+        result["test_opened"] = store.note_test_look(a=a, b=b, compared=True)
     return result
 
 
 def judge(store: Store, a: str, b: str | None, *, final: bool = False) -> dict[str, Any]:
     """Is run a better than run b, or than the best free answer when b is None?
 
-    Both answer the same questions: same players, same seasons, same candidates.
+    The averaged map of each, which is what would be used, answers the same questions: same
+    players, same seasons, same candidates. What their seeds alone could do widens the interval.
     """
     split = TEST if final else VAL
-    data = load(store, store.record("runs", a)["dataset"])
-    ours = [measure.ranks(e, data, split) for e in seed_maps(store, a)]
-    name, doubts = b, _doubts(store, a, b, split)
     if b is None:
-        free = {n: measure.ranks(x, data, split) for n, x in free_answers(data).items()}
-        name = max(free, key=lambda n: measure.scores(free[n])[measure.MAIN].sum())
-        theirs = [free[name]]
+        data = load(store, store.record("runs", a)["dataset"])
+        name, opponent = max(
+            free_answers(data).items(), key=lambda f: measure.scores(measure.ranks(f[1], data, split))["mrr"].sum()
+        )
+        ours, our_seeds, their_seeds = whole_map(store, a), seed_maps(store, a), None
     else:
-        other = load(store, store.record("runs", b)["dataset"])
-        if _questions(data, split) != _questions(other, split):
-            raise StoreError(f"{a} and {b} would be asked different questions; retrain one on the other's dataset")
-        theirs = [measure.ranks(e, other, split) for e in seed_maps(store, b)]
-    if not len(ours[0]):
+        data, ia, ib = shared(store, a, b)
+        _same_questions(store, data, a, b, split)
+        data, name = data.only(ia), b
+        ours, opponent = whole_map(store, a)[ia], whole_map(store, b)[ib]
+        our_seeds, their_seeds = ([e[i] for e in seed_maps(store, r)] for r, i in ((a, ia), (b, ib)))
+    asked = measure.queries(data, split)
+    if not len(asked):
         raise StoreError("this dataset has no player with two seasons in the years being judged")
-    gap = measure.difference(
-        measure.mean_scores(ours), measure.mean_scores(theirs), data.player_id[measure.queries(data, split)]
-    )
+
+    def rank(maps: Iterable[np.ndarray]) -> list[np.ndarray]:
+        return [measure.ranks(e, data, split) for e in maps]
+
+    one, other = (measure.scores(r) for r in rank((ours, opponent)))
+    seeds = rank(our_seeds), None if their_seeds is None else rank(their_seeds)
+    by_luck = {k: measure.luck(*seeds, k) for k in one}
+    gap = measure.difference(one, other, data.player_id[asked], {k: v or 0.0 for k, v in by_luck.items()})
     main = gap[measure.MAIN]
     verdict = "BETTER" if main["low"] > 0 else "WORSE" if main["high"] < 0 else "NOT PROVEN"
-    if any("trained on" in d for d in doubts):
+    unfair, doubts = _doubts(store, data, a, b, split)
+    if by_luck[measure.MAIN] is None:
+        doubts.append("nobody kept the seeds, so how much of this is luck is unknown")
+        verdict = "NOT PROVEN"
+    if unfair:
         verdict = "NOT COMPARABLE"
-    out = {"a": a, "b": name, "split": "test" if final else "validation", "questions": len(ours[0])}
-    out |= {"difference": gap, "verdict": verdict, "doubts": doubts}
+    out = {"a": a, "b": name, "split": "test" if final else "validation", "questions": len(asked)}
+    out |= {"difference": gap, "verdict": verdict, "doubts": unfair + doubts}
     if final:
         out["test_opened"] = store.note_test_look(a=a, b=b, verdict=verdict)
     return out
 
 
-def _doubts(store: Store, a: str, b: str | None, split: int) -> list[str]:
-    """Reasons the numbers may not mean what they seem to."""
-    first_asked = {VAL: TRAIN_LAST_START_YEAR, TEST: VAL_LAST_START_YEAR}[split] + 1
-    doubts, facts = [], {}
+def _doubts(store: Store, data: Dataset, a: str, b: str | None, split: int) -> tuple[list[str], list[str]]:
+    """Why the numbers cannot be compared at all, and why they may not mean what they seem to."""
+    last_unasked = data.train_through + (VAL_YEARS if split == TEST else 0)
+    unfair, doubts, facts = [], [], {}
     for run in filter(None, (a, b)):
         about = store.record("runs", run)
         seen = about["trained_through"]
         if seen is None:
-            doubts.append(f"nobody knows which seasons {run} was trained on")
-        elif seen >= first_asked:
-            doubts.append(f"{run} was trained on seasons it is asked about")
+            unfair.append(f"nobody knows which seasons {run} was trained on")
+        elif seen > last_unasked:
+            unfair.append(f"{run} was trained on seasons it is asked about")
         facts[run] = bool(load(store, about["dataset"]).fixed_facts)
     if len(set(facts.values())) > 1:
         run = next(r for r, has in facts.items() if has)
         doubts.append(f"only {run} was given height, weight and draft slot, which nearly name a player")
-    return doubts
+    return unfair, doubts
 
 
-def _questions(data: Dataset, split: int) -> set[tuple[int, int]]:
-    """Every row that takes part: the seasons asked about and the seasons searched."""
-    years = np.unique(data.season_start[measure.queries(data, split)])
-    part = np.isin(data.season_start, np.union1d(years, years + 1))
-    return {k for k, yes in zip(_keys(data), part, strict=True) if yes}
+def _same_questions(store: Store, split_like: Dataset, a: str, b: str, split: int) -> None:
+    """Refuse two runs unless they hold the same players in every season that both cover and are asked about."""
+    da, db = (load(store, store.record("runs", r)["dataset"]) for r in (a, b))
+    years = np.intersect1d(da.season_start, db.season_start)
+    judged = replace(split_like, player_id=years, season_start=years).split == split
+    asked = np.union1d(years[judged], years[judged] - 1)
+    sides = [{k for k in d.keys() if k[1] in asked} for d in (da, db)]
+    if sides[0] != sides[1]:
+        raise StoreError(f"{a} and {b} would be asked different questions; retrain one on the other's dataset")

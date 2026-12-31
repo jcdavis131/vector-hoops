@@ -85,6 +85,12 @@ def same_style(e: Tensor, label: Tensor, sharpness: float) -> Tensor:
     return -((share * alike).sum(1) / alike.sum(1).clamp(min=1)).mean()
 
 
+def foresight(guess: Tensor, truth: Tensor, known: Tensor) -> Tensor:
+    """Error predicting next season, over what was measured."""
+    miss = F.smooth_l1_loss(guess, truth, reduction="none") * known
+    return miss.sum() / known.sum().clamp(min=1)
+
+
 def _pieces(n: int, size: int) -> Iterator[slice]:
     return (slice(i, i + size) for i in range(0, n, size))
 
@@ -119,8 +125,7 @@ def fit(data: Dataset, recipe: Recipe, seed: int, device: str) -> dict[str, np.n
                 loss = loss + recipe.spread * (F.relu(1 - ea.std(0)).mean() + F.relu(1 - eb.std(0)).mean())
             if recipe.next_season:
                 truth, known = x[b][:, data.targets], mask[b][:, data.targets]
-                miss = F.smooth_l1_loss(guess, truth, reduction="none") * known
-                loss = loss + recipe.next_season * miss.sum() / known.sum().clamp(min=1)
+                loss = loss + recipe.next_season * foresight(guess, truth, known)
             adam.zero_grad()
             loss.backward()
             adam.step()
