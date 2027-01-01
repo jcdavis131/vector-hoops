@@ -91,6 +91,7 @@ Two trainings of one recipe give maps that are turned and mirrored against each 
 3. One job at a time. The factory refuses a graphics card that is in use.
 4. Data marked "Unresolved" in its record may not be cleared for training. `train` says so but does not stop; the owner decides.
 5. A finished dataset or run is never replaced. `verify` re-hashes both, their records included, but not comparisons.
+6. **Train on all allowed data, latest included** (Cameron, 2027-01-01): retrain on the newest collected season plus every backfilled older season the policy allows, for research and educational use. Compare every retrained embedding with the one it would replace by orthogonal Procrustes alignment (fitted on training seasons, measured on validation), with CKA and shared neighbours as cross-checks, before `judge`. Promotion still needs the owner's separate word.
 
 ## Known gaps
 

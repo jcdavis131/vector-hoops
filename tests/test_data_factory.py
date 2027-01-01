@@ -656,6 +656,30 @@ def test_one_season_runs_with_what_belongs_to_no_season(tmp_path, monkeypatch, c
     assert data_factory.main(["--lake", str(tmp_path), "run", "--season", "1999-00"]) == NOT_ALLOWED
 
 
+def test_an_approved_source_may_backfill_an_older_season(tmp_path, monkeypatch):
+    # Cameron, 2027-01-01: train on all allowed data. Approval opens older
+    # seasons for run --season; a pilot stays on its listed batches, and a
+    # source never runs before its first season.
+    ran = []
+    policy = {
+        "s": rule(state="approved", decided_by="Cameron", decided_on="2027-01-01", batches=("2026-27",)),
+        "late": rule(
+            name="late", state="approved", decided_by="Cameron", decided_on="2027-01-01", batches=("2026-27",)
+        ),
+        "ids": rule(name="ids", batches=("all",)),
+    }
+    sources = {
+        "s": Source("s", "s", ("games",), None, None),
+        "late": Source("late", "late", ("games",), None, None, first_season="2015-16"),
+        "ids": Source("ids", "ids", ("games",), None, None, batch_pattern="all"),
+    }
+    monkeypatch.setattr(data_factory, "load_policy", lambda: policy)
+    monkeypatch.setattr(data_factory, "load_sources", lambda: sources)
+    monkeypatch.setattr(data_factory, "run_batch", lambda s, b, *a, **k: ran.append((s.name, b)) or Outcome(s.name, b))
+    assert data_factory.main(["--lake", str(tmp_path), "run", "--season", "2010-11"]) == 0
+    assert ran == [("s", "2010-11"), ("ids", "all")]  # late starts 2015-16, so it is left out
+
+
 def test_only_a_recent_game_may_wait_for_its_result(lake, monkeypatch):
     late = [
         {"game_id": f"002250000{n}", "season": SEASON, "game_date": day, "known_at": "2025-12-31"}

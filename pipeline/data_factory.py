@@ -3,6 +3,7 @@
   python pipeline/data_factory.py board                    every source and where it stands
   python pipeline/data_factory.py run                      every allowed pilot batch, in order
   python pipeline/data_factory.py run --season current     this season only, for a nightly job
+  python pipeline/data_factory.py run --season 2015-16     one older season (approved sources only)
   python pipeline/data_factory.py run nba_box_scores 2025-26
   python pipeline/data_factory.py verify                   re-hash everything and name what is out of date
   python pipeline/data_factory.py compile                  per-player and per-team coverage
@@ -77,6 +78,22 @@ def cmd_run(args: argparse.Namespace, lake: Lake, sources: dict[str, Source]) ->
     else:
         work = [(source, batch) for name, source in sources.items() if name in policy for batch in policy[name].batches]
     if args.season:  # what belongs to no season, such as player ids, serves every season
+        # An approved source may backfill any season it covers, even one the
+        # nightly batch list does not name (Cameron, 2027-01-01: all allowed
+        # data). A pilot stays limited to its listed batches. Batches that
+        # are not a plain season (wikipedia_bios: season.TEAM) stay explicit.
+        have = {(source.name, batch) for source, batch in work}
+        for source in sources.values():
+            rule = policy.get(source.name)
+            if (
+                rule is not None
+                and rule.state == "approved"
+                and (source.name, args.season) not in have
+                and args.season >= source.first_season
+                and re.fullmatch(source.batch_pattern, args.season)
+            ):
+                work.append((source, args.season))
+        work.sort(key=lambda item: list(sources).index(item[0].name))
         if not any(batch.startswith(args.season) for _, batch in work):
             print(f"policy.json allows no batch of {args.season}")
             return NOT_ALLOWED

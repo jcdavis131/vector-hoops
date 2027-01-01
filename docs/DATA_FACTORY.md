@@ -21,6 +21,7 @@ flowchart LR
 python pipeline/data_factory.py board        # every source and where it stands
 python pipeline/data_factory.py run          # every pilot batch, parents first
 python pipeline/data_factory.py run --season current   # this season only, for a nightly job; the new season takes over on 1 November
+python pipeline/data_factory.py run --season 2015-16   # backfill one older season (approved sources only)
 python pipeline/data_factory.py run nba_box_scores 2025-26
 python pipeline/data_factory.py verify       # re-hash everything, name what is out of date
 python pipeline/data_factory.py compile      # coverage per player and team
@@ -73,8 +74,9 @@ A run with several faults gives the first of 4, 1, 2, 3.
 3. **A missing value stays missing.** Nothing is filled with zero or estimated.
 4. **A failed batch changes nothing.** The last good files stay, and whatever is built on it waits.
 5. **The client says what it is.** It never poses as a browser, and a refusal is final. Set `HOOPS_CONTACT` to a page or address you are happy to publish; Wikimedia asks scripts for one.
-6. **Only the owner moves a source to `approved`** in `datafactory/policy.json`, with `decided_by` and `decided_on`. A pilot may fetch only the batches listed there.
+6. **Only the owner moves a source to `approved`** in `datafactory/policy.json`, with `decided_by` and `decided_on`. A pilot may fetch only the batches listed there. An approved source may also backfill any season it covers (`run --season <season>`, never before its first season); the listed batches remain the nightly/default set.
 7. **Nothing here is cleared for publishing.** NBA statistics are for news or private, non-commercial use under the NBA's terms.
+8. **Research and educational use only** (Cameron, 2027-01-01). That records the intended use; it does not lift any source's terms. Basketball-Reference stays blocked because its terms bar AI training, and nothing here clears fantasy or gambling use.
 
 ## Known gaps
 
@@ -95,15 +97,16 @@ A run with several faults gives the first of 4, 1, 2, 3.
 
 ## Schedule
 
-Times are when to start, in UTC. Each line is one command; none needs an edit when a new season starts, except adding the season to `policy.json` before 1 November.
+Cameron, 2027-01-01: **collect nightly at 03:00 America/Chicago**. That is after the publisher's 15:00-22:30 UTC update window and after the evening games. Each line is one command; none needs an edit when a new season starts, except adding the season to `policy.json` before 1 November.
 
 | When | Command | Fills |
 |---|---|---|
-| Daily, 23:30 (the publisher updates from 15:00 to 22:30) | `run --season current` | this season's games, box scores, rosters, line-ups, on/off, shots, totals; from 1 November the new season's team texts as they read on 30 September; ids and photos when a new player appears. What an earlier season built on those ids is rebuilt too, from the files on disk |
+| Daily, 03:00 America/Chicago | `run --season current` | this season's games, box scores, rosters, line-ups, on/off, shots, totals; from 1 November the new season's team texts as they read on 30 September; ids and photos when a new player appears. What an earlier season built on those ids is rebuilt too, from the files on disk |
 | Daily, after it | `verify` | nothing; exit 1 names what is damaged or out of date |
+| Backfill, by hand | `run --season <season>` | one older season from every approved source that covers it (about 60 MB a season in the lake). Run oldest first; a failed check keeps the last good data |
 | When a season ends, after 1 August | `run --season <season>` | that season's final files and stricter checks |
 
-Only one run may use a lake at a time; a second one stops with exit 4. Tell someone about any exit code but 0.
+Only one run may use a lake at a time; a second one stops with exit 4. Tell someone about any exit code but 0. The schedule collects data only: it never merges, deploys, or promotes a model, and it does not run until this factory is on `master` and Cameron has approved the checkout it runs from.
 
 ## Add a source
 
