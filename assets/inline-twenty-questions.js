@@ -8,7 +8,8 @@
 (function(){
 'use strict';
 var POSITIONS=['PG','SG','SF','PF','C'];
-var CLUSTERS=['Offensive glass + rim protection','Offensive glass, low shot volume','Three-point volume, quiet elsewhere','Defensive glass + rim pressure','Shot volume + three-point volume','Three-point accuracy + volume','Playmaking + steals','Scoring volume + shot volume'];
+/* game14.k8 names (cluster-ids.js) */
+var CLUSTERS=['Rim protection + offensive glass','Three-point volume (low finishing)','Playmaking + steals','Offensive glass + defensive glass','Three-point volume + shot volume','Three-point volume + three-point accuracy','Scoring volume + shot volume','Rim pressure (FTs) + defensive glass'];
 var MAXQ=20;
 
 var $=function(id){return document.getElementById(id);};
@@ -283,7 +284,7 @@ function boot(){
   // The question UI goes live the moment the tree (298K) lands. The map and
   // the row->career join follow; syncMap() no-ops until both are in.
   // literal URLs: stamp_assets.py versions them (?v=<sha8>), so a new page never reads an old payload
-  fetch('assets/twenty-questions-tree.json?v=05f1e6d3').then(function(r){if(!r.ok)throw new Error('tree '+r.status);return r.json();})
+  fetch('assets/twenty-questions-tree.json?v=98ddc45c').then(function(r){if(!r.ok)throw new Error('tree '+r.status);return r.json();})
   .then(function(t){
     T=t;
     if(!T.tree||!T.paths){throw new Error('bad payload');}

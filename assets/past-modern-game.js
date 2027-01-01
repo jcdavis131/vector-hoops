@@ -10,7 +10,8 @@
   const MODERN_CUTOFF = 2023;
   const PAST_MAX = 2023;
   const OKABE = ['#0072B2','#D55E00','#009E73','#F0E442','#56B4E9','#CC79A7','#E69F00','#000000'];
-  const ARCH_NAMES=["Glass+Rim","LowVol Glass","Low Impact 3P Vol","Def Glass+Rim FT","Vol+3P Vol","3P Acc+Vol","Playmaking+Steals","Scoring Vol"];
+  /* game14.k8 short names; entry.c is a game14 index (cluster-ids.js) */
+  const ARCH_NAMES=["Rim+Glass","3P Vol","Play+Steals","Glass+Glass","3P+Shot Vol","3P Vol+Acc","Scoring Vol","Rim FT+Glass"];
 
   function parseYear(seasonStr){
     let y = parseInt((seasonStr||'').slice(0,4),10);

@@ -45,16 +45,16 @@ POSITIONS = ["PG", "SG", "SF", "PF", "C"]  # vectors.json "positions"
 GUARD = {0, 1}
 BIG = {3, 4}
 
-# Cluster names as the site's own map uses them (assets/atlas-map.js).
+# game14.k8 cluster names (vectors.json clusters / assets/cluster-ids.js).
 CLUSTERS = [
-    "Offensive glass + rim protection",
-    "Offensive glass, low shot volume",
-    "Three-point volume, quiet elsewhere",
-    "Defensive glass + rim pressure",
-    "Shot volume + three-point volume",
-    "Three-point accuracy + volume",
+    "Rim protection + offensive glass",
+    "Three-point volume (low finishing)",
     "Playmaking + steals",
+    "Offensive glass + defensive glass",
+    "Three-point volume + shot volume",
+    "Three-point volume + three-point accuracy",
     "Scoring volume + shot volume",
+    "Rim pressure (FTs) + defensive glass",
 ]
 
 TAG_KEYS = [
@@ -210,20 +210,21 @@ def question_pool() -> list[tuple[str, str, object]]:
         (
             "q_rim",
             "Is rim protection / shot-blocking part of your player's game?",
-            lambda p: p.cluster in (0, 3) if p.cluster != -1 else None,
+            lambda p: p.cluster in (0,) if p.cluster != -1 else None,  # game14.k8.0 rim protection
         ),
         (
             "q_glass",
             "Is rebounding a signature part of your player's game?",
-            lambda p: p.cluster in (0, 1, 3) if p.cluster != -1 else None,
+            lambda p: p.cluster in (0, 3, 7) if p.cluster != -1 else None,  # game14 glass clusters
         ),
         (
             "q_three",
             "Is your player a three-point shooter?",
-            lambda p: p.cluster in (2, 4, 5) if p.cluster != -1 else None,
+            lambda p: p.cluster in (1, 4, 5) if p.cluster != -1 else None,  # game14 three-point clusters
         ),
-        ("q_volume", "Is your player a high-volume scorer?", lambda p: p.cluster == 7 if p.cluster != -1 else None),
-        ("q_playmake", "Is your player a playmaker?", lambda p: p.cluster == 6 if p.cluster != -1 else None),
+        # game14.k8.6 scoring volume / game14.k8.2 playmaking + steals
+        ("q_volume", "Is your player a high-volume scorer?", lambda p: p.cluster == 6 if p.cluster != -1 else None),
+        ("q_playmake", "Is your player a playmaker?", lambda p: p.cluster == 2 if p.cluster != -1 else None),
         ("q_last_a_m", "Does your player's LAST name start with A through M?", lambda p: last_name(p)[:1] <= "m"),
         ("q_first_a_m", "Does your player's FIRST name start with A through M?", lambda p: first_name(p)[:1] <= "m"),
         ("q_allstar", "Was your player ever an NBA All-Star?", lambda p: p.allstar),

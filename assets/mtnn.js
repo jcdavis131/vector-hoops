@@ -127,6 +127,8 @@ function predictArchetype(idx){
   var probs=h.archProbs, maxIdx=0, maxP=-1;
   for(var i=0;i<probs.length;i++) if(probs[i]>maxP){maxP=probs[i]; maxIdx=i;}
   var arch=CACHE.arch;
+  /* mtnnHead.k8 labels: trained on the previous game clustering —
+     legacy namespace, not current game14.k8 (see cluster-ids.js). */
   var labels=arch && arch.gameArchetypes ? arch.gameArchetypes : ['Off Glass+Rim','Off Glass Low Vol','3P Vol Low Impact','Def Glass+Rim FTs','Shot+3P Vol','3P Acc+Vol','Play+Slt','Score Vol+Shot'];
   var top=[];
   for(var j=0;j<probs.length;j++) top.push({i:j, label:labels[j]||('A'+j), p:probs[j], prob:probs[j]});

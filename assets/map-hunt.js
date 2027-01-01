@@ -336,8 +336,13 @@
     state.mountEl = $('.embed3d-mount');
     var p = params();
     state.day = p.day || todayKey();
+    var parsedDay = Date.parse(state.day + 'T00:00:00Z');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(state.day) || !isFinite(parsedDay) ||
+        new Date(parsedDay).toISOString().slice(0, 10) !== state.day) {
+      state.day = todayKey(); /* garbage ?day= plays today, never a NaN encore */
+    }
     state.mode = p.mode === 'th' ? 'th' : 'mh';
-    state.replay = !!p.day && p.day !== todayKey();
+    state.replay = state.day !== todayKey();
 
     jsonOf(fetch('assets/map-hunt/index.json?v=d433e363', { cache: 'force-cache' }), 'index.json').then(function (idx) {
       var dayInfo = idx.days && idx.days[state.day];
