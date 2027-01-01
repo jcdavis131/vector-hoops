@@ -60,21 +60,23 @@ def summary(rank: np.ndarray) -> dict[str, float]:
     )
 
 
-def luck(ours: Sequence[np.ndarray], theirs: Sequence[np.ndarray] | None, name: str) -> float | None:
+def luck(sides: Sequence[Sequence[np.ndarray]], averaged: Sequence[int], name: str) -> float | None:
     """How far apart two averaged maps can score because of their seeds alone (95%).
 
-    Takes each side's ranks by seed, or None for an opponent that has no seeds because it was
-    not trained. A side whose seeds are unknown is taken to vary like the other one. None if
-    both are unknown.
+    One side is an opponent that was not trained, such as the raw statistics. Each side is its
+    ranks by seed; `averaged` says how many trainings its map averages. Steadiness is estimated
+    for each side apart (Welch), because a steady run says nothing about a shaky one. Only a side
+    that kept no seeds is taken to vary like the other. None if neither kept any.
     """
-    sides = [ours] if theirs is None else [ours, theirs]
-    each = [np.array([scores(r)[name].mean() for r in side]) for side in sides if len(side) > 1]
-    if not each:
+    kept = [np.array([scores(r)[name].mean() for r in side]) for side in sides if len(side) > 1]
+    if not kept:
         return None
-    free = sum(len(e) - 1 for e in each)
-    variance = sum(((e - e.mean()) ** 2).sum() for e in each) / free
-    error = variance * sum(1 / max(len(side), min(map(len, each))) for side in sides)
-    return STUDENT[min(free, len(STUDENT)) - 1] * float(np.sqrt(error))
+    borrowed = sum(1 / n for side, n in zip(sides, averaged, strict=True) if len(side) < 2)
+    errors = [e.var(ddof=1) * (1 / len(e) + borrowed) for e in kept]
+    if not any(errors):
+        return 0.0
+    free = int(sum(errors) ** 2 / sum(v**2 / (len(e) - 1) for v, e in zip(errors, kept, strict=True)) + 1e-9)
+    return STUDENT[min(free, len(STUDENT)) - 1] * float(np.sqrt(sum(errors)))
 
 
 def difference(

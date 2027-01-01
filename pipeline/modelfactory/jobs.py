@@ -12,6 +12,7 @@ from typing import Any
 
 import numpy as np
 from artifact_io import atomic_savez, atomic_write_json, env_versions, git_state, sha256_file
+from seasons import VAL_LAST_START_YEAR
 
 from modelfactory import align, measure
 from modelfactory.dataset import TEST, TRAIN, VAL, VAL_YEARS, Dataset, load
@@ -61,6 +62,9 @@ def train(
     if len(seeds) < 2:
         raise StoreError("train at least two seeds: without them nobody can tell a change from luck")
     data = load(store, dataset_id)
+    asked = measure.queries(data, VAL)
+    if not len(asked):
+        raise StoreError(f"{dataset_id} has no player with a season after {data.train_through} to check the model on")
     about = {
         "recipe": asdict(recipe),
         "dataset": dataset_id,
@@ -95,7 +99,20 @@ def train(
     if recipe.next_season:
         about["validation"]["next_season"] = _foresight(data, [s["next_season"] for s in each], VAL)
     store.save("runs", run_id, about, {"embedding.npz": arrays})
+    _count_test_look(store, _answers(data, asked), trained=run_id)
     return run_id
+
+
+def _answers(data: Dataset, asked: np.ndarray) -> np.ndarray:
+    """The season that answers each question."""
+    return data.season_start[data.next_row()[asked]]
+
+
+def _count_test_look(store: Store, seasons: np.ndarray, **about: Any) -> dict[str, int]:
+    """Count a look at the test seasons, by whatever name the dataset's own split calls them."""
+    if seasons.max() <= VAL_LAST_START_YEAR:
+        return {}
+    return {"test_opened": store.note_test_look(**about)}
 
 
 def _is_receipt_for(receipt: Path, run_id: str, seed: int, file: Path) -> bool:
@@ -157,10 +174,19 @@ def _foresight(data: Dataset, guesses: list[np.ndarray], split: int) -> dict[str
     return {"model": round(float(np.mean([error(g[q]) for g in guesses])), 4), "repeat_last": error(data.x[q][:, cols])}
 
 
-def add(store: Store, name: str, path: Path, dataset_id: str, note: str, trained_through: int | None = None) -> str:
+def add(
+    store: Store,
+    name: str,
+    path: Path,
+    dataset_id: str,
+    note: str,
+    trained_through: int | None = None,
+    seeds_averaged: int = 1,
+) -> str:
     """Bring in an embedding trained elsewhere. Rows are matched by player and season.
 
     `trained_through` is the last season (by start year) its training saw, or None when nobody knows.
+    `seeds_averaged` is how many trainings the map averages: one alone scores worse by luck more often.
     """
     data, about = load(store, dataset_id), store.record("datasets", dataset_id)
     with np.load(path, allow_pickle=False) as z:
@@ -181,11 +207,24 @@ def add(store: Store, name: str, path: Path, dataset_id: str, note: str, trained
     e = np.asarray(e, np.float32)[[at[k] for k in data.keys()]]
     if not np.isfinite(e).all():
         raise StoreError(f"{path.name} holds values that are not numbers")
-    record = {"dataset": dataset_id, "seeds": [], "origin": f"{path.name}: {note}", "device": "", "parent": None}
+    if seeds_averaged < 1:
+        raise StoreError("a map comes from at least one training")
+    record = {
+        "dataset": dataset_id,
+        "seeds": [],
+        "seeds_averaged": seeds_averaged,
+        "origin": f"{path.name}: {note}",
+        "device": "",
+        "parent": None,
+    }
     record |= {"trained_through": trained_through, "validation": _report(data, [], e, VAL)}
-    run_id = f"{name}-{fingerprint([dataset_id, trained_through, hashlib.sha256(e.tobytes()).hexdigest()])}"
+    run_id = (
+        f"{name}-{fingerprint([dataset_id, trained_through, seeds_averaged, hashlib.sha256(e.tobytes()).hexdigest()])}"
+    )
     if run_id not in store.names("runs"):
         store.save("runs", run_id, record, {"embedding.npz": {"embedding": e}})
+        if len(asked := measure.queries(data, VAL)):
+            _count_test_look(store, _answers(data, asked), added=run_id)
     return run_id
 
 
@@ -247,9 +286,7 @@ def compare(store: Store, a: str, b: str, *, final: bool = False) -> dict[str, A
     folder = store.root / "comparisons"
     folder.mkdir(parents=True, exist_ok=True)
     atomic_write_json(folder / f"{a}--{b}{'--final' if final else ''}.json", result, indent=1)
-    if final:
-        result["test_opened"] = store.note_test_look(a=a, b=b, compared=True)
-    return result
+    return result | _count_test_look(store, data.season_start[rows], a=a, b=b, compared=True)
 
 
 def judge(store: Store, a: str, b: str | None, *, final: bool = False) -> dict[str, Any]:
@@ -264,13 +301,13 @@ def judge(store: Store, a: str, b: str | None, *, final: bool = False) -> dict[s
         name, opponent = max(
             free_answers(data).items(), key=lambda f: measure.scores(measure.ranks(f[1], data, split))["mrr"].sum()
         )
-        ours, our_seeds, their_seeds = whole_map(store, a), seed_maps(store, a), None
+        ours, seeds = whole_map(store, a), [seed_maps(store, a)]
     else:
         data, ia, ib = shared(store, a, b)
         _same_questions(store, data, a, b, split)
         data, name = data.only(ia), b
         ours, opponent = whole_map(store, a)[ia], whole_map(store, b)[ib]
-        our_seeds, their_seeds = ([e[i] for e in seed_maps(store, r)] for r, i in ((a, ia), (b, ib)))
+        seeds = [[e[i] for e in seed_maps(store, r)] for r, i in ((a, ia), (b, ib))]
     asked = measure.queries(data, split)
     if not len(asked):
         raise StoreError("this dataset has no player with two seasons in the years being judged")
@@ -279,22 +316,28 @@ def judge(store: Store, a: str, b: str | None, *, final: bool = False) -> dict[s
         return [measure.ranks(e, data, split) for e in maps]
 
     one, other = (measure.scores(r) for r in rank((ours, opponent)))
-    seeds = rank(our_seeds), None if their_seeds is None else rank(their_seeds)
-    by_luck = {k: measure.luck(*seeds, k) for k in one}
+    runs = [a] if b is None else [a, b]
+    averaged = [len(s) or store.record("runs", r)["seeds_averaged"] for r, s in zip(runs, seeds, strict=True)]
+    ranked = [rank(s) for s in seeds]
+    by_luck = {k: measure.luck(ranked, averaged, k) for k in one}
     gap = measure.difference(one, other, data.player_id[asked], {k: v or 0.0 for k, v in by_luck.items()})
     main = gap[measure.MAIN]
     verdict = "BETTER" if main["low"] > 0 else "WORSE" if main["high"] < 0 else "NOT PROVEN"
     unfair, doubts = _doubts(store, data, a, b, split)
-    if by_luck[measure.MAIN] is None:
+    if by_luck[measure.MAIN] is not None:
+        doubts += [
+            f"{r} kept no seeds, so its luck is taken to be like the other's"
+            for r, s in zip(runs, seeds, strict=True)
+            if not s
+        ]
+    else:
         doubts.append("nobody kept the seeds, so how much of this is luck is unknown")
         verdict = "NOT PROVEN"
     if unfair:
         verdict = "NOT COMPARABLE"
     out = {"a": a, "b": name, "split": "test" if final else "validation", "questions": len(asked)}
     out |= {"difference": gap, "verdict": verdict, "doubts": unfair + doubts}
-    if final:
-        out["test_opened"] = store.note_test_look(a=a, b=b, verdict=verdict)
-    return out
+    return out | _count_test_look(store, _answers(data, asked), a=a, b=b, verdict=verdict)
 
 
 def _doubts(store: Store, data: Dataset, a: str, b: str | None, split: int) -> tuple[list[str], list[str]]:

@@ -26,9 +26,10 @@ import argparse
 import json
 import sys
 import traceback
+from collections.abc import Iterator
 from contextlib import nullcontext
 from pathlib import Path
-from typing import NoReturn
+from typing import Any, NoReturn
 
 from datafactory.lake import Lake, LakeError
 from modelfactory import dataset, jobs
@@ -86,7 +87,10 @@ def _say_terms(store: Store, dataset_id: str) -> None:
 
 
 def cmd_add(args: argparse.Namespace, store: Store) -> int:
-    return _show_run(store, jobs.add(store, args.name, Path(args.file), args.dataset, args.note, args.trained_through))
+    return _show_run(
+        store,
+        jobs.add(store, args.name, Path(args.file), args.dataset, args.note, args.trained_through, args.seeds_averaged),
+    )
 
 
 def _show_run(store: Store, run_id: str) -> int:
@@ -113,10 +117,16 @@ def cmd_compare(args: argparse.Namespace, store: Store) -> int:
             print(f"{words:22}{row['procrustes']:>12}{row['cka']:>8}{row['neighbours']:>12}")
         else:
             print(f"{words:22}{'unknown: neither run kept its seeds':>32}")
+    _say_looks(found)
     print("\nProcrustes: 0 is the same map. CKA and neighbours: 1 is the same map.\nMoved most:")
     for row in found["moved_most"][:8]:
         print(f"  {row['by']:.3f}  {row['name']}, season starting {row['season_start']}")
     return OK
+
+
+def _say_looks(found: dict[str, Any]) -> None:
+    if "test_opened" in found:
+        print(f"  the test seasons have now been opened {found['test_opened']} times")
 
 
 def cmd_judge(args: argparse.Namespace, store: Store) -> int:
@@ -126,17 +136,23 @@ def cmd_judge(args: argparse.Namespace, store: Store) -> int:
         print(f"  {name:5} {gap['by']:+.4f}  (95% between {gap['low']:+.4f} and {gap['high']:+.4f})")
     for doubt in found["doubts"]:
         print(f"  caution: {doubt}")
-    if "test_opened" in found:
-        print(f"  the test split has now been opened {found['test_opened']} times")
+    _say_looks(found)
     return OK if found["verdict"] == "BETTER" else NOT_PROVEN
 
 
+def _readable(store: Store, kind: str) -> Iterator[tuple[str, dict[str, Any]]]:
+    """One bad record is named and does not hide the others."""
+    for name in store.names(kind):
+        try:
+            yield name, store.record(kind, name)
+        except StoreError as e:
+            print(f"{kind[:-1]:7} {name}  {e}")
+
+
 def cmd_board(args: argparse.Namespace, store: Store) -> int:
-    for name in store.names("datasets"):
-        about = store.record("datasets", name)
+    for name, about in _readable(store, "datasets"):
         print(f"dataset {name}  {about['rows']:,} rows, {len(about['features'])} statistics")
-    for name in store.names("runs"):
-        about = store.record("runs", name)
+    for name, about in _readable(store, "runs"):
         old = " (code changed since)" if about.get("code") not in (None, jobs.code_version()) else ""
         print(f"run     {name}  on {about['dataset']}  validation {json.dumps(about['validation']['together'])}{old}")
     for kind in ("datasets", "runs"):
@@ -177,6 +193,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("dataset")
     p.add_argument("--note", default="trained elsewhere")
     p.add_argument("--trained-through", type=int, help="start year of the last season it was trained on, if known")
+    p.add_argument("--seeds-averaged", type=int, default=1, help="how many trainings the map averages")
     p = commands.add_parser("compare")
     p.add_argument("a")
     p.add_argument("b")

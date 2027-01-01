@@ -87,7 +87,9 @@ class Store:
             raise StoreError(f"no finished {kind[:-1]} {name!r}; there are: {have}") from None
         except ValueError as e:
             raise StoreError(f"{path} is damaged") from e
-        if record.pop("itself", None) != fingerprint(record):
+        if "itself" not in record:
+            raise StoreError(f"{path} was made by an older version; make it again")
+        if record.pop("itself") != fingerprint(record):
             raise StoreError(f"{path} was changed after it was written")
         return record
 

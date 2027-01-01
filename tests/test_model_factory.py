@@ -197,10 +197,18 @@ def test_ten_seasons_of_one_player_are_not_ten_players():
 def test_luck_grows_with_the_gap_between_seeds():
     ranks = [np.array([0, 1]), np.array([1, 1]), np.array([0, 0])]  # mrr 0.75, 0.5, 1
     sd = 0.25
-    assert measure.luck(ranks, None, "mrr") == pytest.approx(4.30 * sd / 3**0.5)
-    assert measure.luck(ranks, ranks, "mrr") == pytest.approx(2.78 * sd * (2 / 3) ** 0.5)
-    assert measure.luck(ranks, [], "mrr") == pytest.approx(4.30 * sd * (2 / 3) ** 0.5)
-    assert measure.luck([], [], "mrr") is None
+    assert measure.luck([ranks], [3], "mrr") == pytest.approx(4.30 * sd / 3**0.5)
+    assert measure.luck([ranks, ranks], [3, 3], "mrr") == pytest.approx(2.78 * sd * (2 / 3) ** 0.5)
+    assert measure.luck([ranks, []], [3, 3], "mrr") == pytest.approx(4.30 * sd * (2 / 3) ** 0.5)
+    assert measure.luck([ranks, []], [3, 1], "mrr") == pytest.approx(4.30 * sd * (4 / 3) ** 0.5)
+    assert measure.luck([[], []], [1, 1], "mrr") is None
+
+
+def test_a_steady_run_does_not_hide_a_shaky_one():
+    shaky, steady = [np.array([0, 1]), np.array([1, 1]), np.array([0, 0])], [np.array([0, 1])] * 10
+    alone = measure.luck([shaky], [3], "mrr")
+    assert measure.luck([shaky, steady], [3, 10], "mrr") == pytest.approx(alone)
+    assert measure.luck([steady, steady], [10, 10], "mrr") == 0
 
 
 # --- comparing maps ---------------------------------------------------------------
@@ -482,16 +490,18 @@ def test_the_verdict_needs_an_interval_clear_of_zero(store):
     assert jobs.judge(store, best, best)["difference"]["mrr"]["by"] == 0
 
 
-def test_a_gap_that_seeds_alone_can_make_is_not_proven(store):
+def test_a_gap_that_seeds_alone_can_make_is_not_proven(store, monkeypatch):
     made = freeze(store, noise=1.5)
     data = dataset.load(store, made)
     truth = np.eye(PLAYERS)[data.player_id - 1]
     noise = np.random.default_rng(0).normal(size=truth.shape)
-    shaky = with_seeds(store, made, [truth, noise], "shaky")
+    shaky = with_seeds(store, made, [truth, truth, noise], "shaky")
     steady = with_seeds(store, made, [truth, truth], "steady")
     raw = with_seeds(store, made, [data.x, data.x], "raw")
     assert jobs.judge(store, steady, raw)["verdict"] == "BETTER"
     assert jobs.judge(store, shaky, raw)["verdict"] == "NOT PROVEN"
+    monkeypatch.setattr(measure, "luck", lambda *a: 0.0)
+    assert jobs.judge(store, shaky, raw)["verdict"] == "BETTER"  # so it was the seeds that stopped it
 
 
 def test_a_run_ties_with_its_own_averaged_map(store, tmp_path):
@@ -499,6 +509,7 @@ def test_a_run_ties_with_its_own_averaged_map(store, tmp_path):
     run = jobs.train(store, "tiny", TINY, made, [0, 1], "cpu")
     found = jobs.judge(store, run, bring_in(store, tmp_path, made, jobs.whole_map(store, run), "copy"))
     assert (found["verdict"], found["difference"]["mrr"]["by"]) == ("NOT PROVEN", 0)
+    assert "kept no seeds" in found["doubts"][0]
 
 
 def test_two_runs_without_seeds_prove_nothing(store, tmp_path):
@@ -549,8 +560,32 @@ def test_a_retrained_model_is_judged_on_seasons_neither_has_seen(store):
     for made in (longer, shorter):
         new = jobs.train(store, "tiny", TINY, made, [0, 1], "cpu", parent=old)
         if made == shorter:
-            assert jobs.judge(store, new, old)["questions"] == 2 * PLAYERS
+            looks = store.root / "test-looks.jsonl"
+            before = len(looks.read_text().splitlines())
+            for pair in ((new, old), (old, new)):
+                found = jobs.judge(store, *pair)
+                assert found["questions"] == 2 * PLAYERS
+                assert found["split"] == "validation"  # of the new data, but still the test seasons
+                before += 1
+                assert found["test_opened"] == before
             assert jobs.compare(store, new, old)["by_season"].keys() == {"2024", "2025"}
+
+
+def test_training_needs_later_seasons_to_check_on(store):
+    with pytest.raises(StoreError, match="to check the model on"):
+        jobs.train(store, "tiny", TINY, freeze(store, train_through=2025), [0, 1], "cpu")
+
+
+def test_an_old_record_is_named_and_hides_nothing(store, capsys):
+    old, new = freeze(store), freeze(store, seed=1)
+    path = store.folder("datasets", old) / "record.json"
+    record = json.loads(path.read_text())
+    del record["itself"]
+    path.write_text(json.dumps(record))
+    assert model_factory.main(["--store", str(store.root), "board"]) == 0
+    said = capsys.readouterr().out
+    assert "older version" in said
+    assert f"dataset {new}" in said
 
 
 def test_only_the_direction_of_a_row_counts(store, tmp_path):
