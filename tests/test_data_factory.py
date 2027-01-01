@@ -982,8 +982,10 @@ def test_the_command_line_reports_what_happened_in_its_exit_code(tmp_path, capsy
     folder = ["--lake", str(tmp_path)]
     assert data_factory.main([*folder, "board"]) == OK
     assert data_factory.main([*folder, "run", "nba_schedule", SEASON, "--offline"]) == FETCH_FAILED
-    assert data_factory.main([*folder, "run", "nba_schedule", "1996-97"]) == NOT_ALLOWED
-    assert "needs approval" in capsys.readouterr().out
+    # Approved sources may backfill older seasons (2027-01-01), but never
+    # before a source began: rotations start in 2015-16.
+    assert data_factory.main([*folder, "run", "nba_rotations", "2010-11"]) == NOT_ALLOWED
+    assert "has nothing before 2015-16" in capsys.readouterr().out
     for wrong in (["run", "nba_schedule", "lately"], ["run", "nope"], ["run", "--bogus"]):
         with pytest.raises(SystemExit) as stop:
             data_factory.main([*folder, *wrong])
