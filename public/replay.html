@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="/assets/fonts.css?v=8f376b2a"/>
 <link rel="stylesheet" href="/assets/atlas.css?v=8c6baebb"/>
 <link rel="stylesheet" href="/assets/shell.css?v=c1f43306"/>
-<link rel="stylesheet" href="/assets/replay.css?v=9f47fb09"/>
+<link rel="stylesheet" href="/assets/replay.css?v=ba01934a"/>
 <link rel="stylesheet" href="/assets/game-center.css?v=a473d9a2"/>
 </head>
 <body>
@@ -85,6 +85,19 @@
       </div>
       <p id="rpNow" class="rp-now" aria-live="polite"></p>
     </div>
+  </section>
+
+  <section class="card rp-panel rp-tactical" aria-label="Court Replay tactical view">
+    <div class="plate"><span class="pno">TACTICAL</span><h2>Court Replay — top-down</h2><span class="prule"></span></div>
+    <p class="caption">The Pitch Replay idea, for hoops: scrub the game and the tactical plate follows — shot heatmap, possession share and assisted baskets through this play. Overhead camera above gives the Football-Manager view.</p>
+    <div class="seg rp-tac-filter" role="group" aria-label="Heatmap team">
+      <button type="button" data-tac-team="-1" class="on" aria-pressed="true">Both teams</button>
+      <button type="button" data-tac-team="0" aria-pressed="false">Away</button>
+      <button type="button" data-tac-team="1" aria-pressed="false">Home</button>
+    </div>
+    <canvas id="rpHeat" width="752" height="400" role="img" aria-label="Top-down shot heatmap through the current play"></canvas>
+    <div id="rpTacStats" class="rp-tac-stats" aria-live="polite"></div>
+    <p id="rpTacNote" class="caption">Pick a game — the plate fills as you scrub.</p>
   </section>
 
   <div class="gc-tabs" role="tablist" aria-label="Game views">
@@ -183,5 +196,6 @@
 <script src="/assets/game-center.js?v=3ee2a0d3" defer></script>
 <script src="/assets/plate.js?v=9ffa45dd" defer></script>
 <script src="/assets/replay.js?v=4c2ae68b" defer></script>
+<script src="/assets/replay-tactical.js?v=6d0f4d48" defer></script>
 </body>
 </html>
