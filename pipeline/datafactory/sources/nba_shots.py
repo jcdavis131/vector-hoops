@@ -60,14 +60,14 @@ def lineup_ok(shot: Row, on_court: dict[int, list[tuple[int, float, float]]]) ->
 
 
 def parse(job: Job) -> dict[str, list[Row]]:
-    games, dates = game_dates(job)
+    games, dates, waiting = game_dates(job)
     on_court: dict[str, dict[int, list[tuple[int, float, float]]]] = defaultdict(lambda: defaultdict(list))
     for s in job.rows("stints", optional=True):
         on_court[s["game_id"]][s["player_id"]].append((s["team_id"], s["start_s"], s["end_s"]))
     rows = []
     order: Counter[str] = Counter()
     for r in season_csv(job, "nba_shot_lineups", "shot_lineups_{year}.csv", COLUMNS):
-        if not known_game(job, games, r["game_id"]):
+        if not known_game(job, games, waiting, r["game_id"]):
             continue
         order[r["game_id"]] += 1  # the feed has no shot id; its order within a game is stable
         rows.append(
@@ -115,5 +115,10 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
 
 
 SOURCE = Source(
-    "nba_shots", "Shot locations and line-ups", ("shots",), parse, checks, needs=("games", "player_games", "stints")
+    "nba_shots",
+    "Shot locations and line-ups",
+    ("shots",),
+    parse,
+    checks,
+    needs=("games", "unplayed_games", "player_games", "stints"),
 )

@@ -11,14 +11,12 @@ import datetime as dt
 import gzip
 import io
 import json
-import re
 from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 from ingest import FetchError, require_columns
 from seasons import is_final, season_end_year
 
-from datafactory.contracts import GAME_ID
 from datafactory.source import Check, ChecksumError
 
 if TYPE_CHECKING:
@@ -68,20 +66,23 @@ def flag(text: str) -> bool:
     return text.lower() == "true"
 
 
-def known_game(job: Job, games: dict[str, Row], game_id: str) -> bool:
+def known_game(job: Job, games: dict[str, Row], waiting: set[str], game_id: str) -> bool:
     """False, and counted, for a game that `games` leaves out for a good reason.
 
-    That is an all-star or exhibition game or, during a season, a game whose result is not
-    in the schedule yet. Any other unknown game returns True, so its rows fail the contract loudly.
+    That is an all-star or exhibition game, or one of `waiting`. While a season runs, any other
+    unknown game returns True and its rows are rejected, which fails the batch when they are many.
+    Once it is over there is no excuse for even one.
     """
     if game_id in games:
         return True
     if game_id[:3] in ("001", "003"):
         job.skip("all-star or exhibition game")
         return False
-    if re.fullmatch(GAME_ID, game_id) and game_id[3:5] == job.batch[2:4] and not is_final(job.batch):
+    if game_id in waiting:
         job.skip("game ahead of the schedule's results")
         return False
+    if is_final(job.batch):
+        raise ValueError(f"game {game_id} has no result in the schedule, though the season is over")
     return True
 
 
@@ -96,8 +97,7 @@ def due(job: Job) -> set[str]:
     games = job.rows("games")
     if is_final(job.batch) or not games:
         return {g["game_id"] for g in games}
-    newest = dt.date.fromisoformat(max(g["game_date"] for g in games))
-    last = (newest - dt.timedelta(days=LATE_DAYS)).isoformat()
+    last = _a_week_before(max(g["game_date"] for g in games))
     return {g["game_id"] for g in games if g["game_date"] <= last}
 
 
@@ -114,6 +114,13 @@ def none_missing(job: Job, here: set[str], *, share: float = 0.0, few: int = 0) 
     )
 
 
-def game_dates(job: Job) -> tuple[dict[str, Row], dict[str, str]]:
+def game_dates(job: Job) -> tuple[dict[str, Row], dict[str, str], set[str]]:
+    """The season's games, their dates, and the recent games whose result has not come yet."""
     games = {g["game_id"]: g for g in job.rows("games")}
-    return games, {gid: g["game_date"] for gid, g in games.items()}
+    dates = {gid: g["game_date"] for gid, g in games.items()}
+    since = _a_week_before(max(dates.values(), default="9999-12-31"))
+    return games, dates, {g["game_id"] for g in job.rows("unplayed_games") if g["game_date"] > since}
+
+
+def _a_week_before(day: str) -> str:
+    return (dt.date.fromisoformat(day) - dt.timedelta(days=LATE_DAYS)).isoformat()

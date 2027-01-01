@@ -81,6 +81,7 @@ class Table:
     columns: Mapping[str, Column]
     known_at: str  # the date column that says when the row became public
     max_rejected: float = 0.01  # share of rows that may be set aside before the batch fails
+    empties: bool = False  # rows leave it as the season goes on, down to none
 
     def __post_init__(self) -> None:
         if unknown := [c for c in (*self.key, self.known_at) if c not in self.columns]:
@@ -165,6 +166,15 @@ _TABLES = (
             "away_pts": COUNT,
         },
         known_at="game_date",
+    ),
+    Table(
+        "unplayed_games",
+        "tabular",
+        "one game on the schedule that has no result yet",
+        ("game_id",),
+        {"game_id": Column("str", pattern=GAME_ID), "season": SEASON_COL, "game_date": DATE, "known_at": DATE},
+        known_at="known_at",
+        empties=True,
     ),
     Table(
         "team_seasons",

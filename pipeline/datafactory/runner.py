@@ -168,7 +168,7 @@ def _table_checks(table: Table, checked: contracts.Checked, job: Job, accept_shr
     kept, rejected = len(checked.good), len(checked.rejected)
     share = rejected / (kept + rejected) if kept + rejected else 0.0
     checks = [
-        Check(f"{table.name}: has rows", kept > 0, f"{kept:,} rows"),
+        Check(f"{table.name}: has rows", kept > 0 or table.empties, f"{kept:,} rows"),
         Check(
             f"{table.name}: few rejected",
             share <= table.max_rejected,
@@ -177,7 +177,7 @@ def _table_checks(table: Table, checked: contracts.Checked, job: Job, accept_shr
         Check(f"{table.name}: no duplicates", checked.duplicates == 0, f"{checked.duplicates:,} repeated keys"),
     ]
     before = job.lake.published(table.name, job.source.name, job.batch)
-    if before and not accept_shrink:
+    if before and not accept_shrink and not table.empties:
         was = before[0]["tables"][table.name]["rows"]
         checks.append(Check(f"{table.name}: not shrunk", kept >= was * (1 - MAX_SHRINK), f"{kept:,} rows, was {was:,}"))
     if not table.split_by_season:

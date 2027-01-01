@@ -15,12 +15,12 @@ MEASURES = [f"{what}_{side}" for side in ("on", "off") for what in ("minutes", "
 
 
 def parse(job: Job) -> dict[str, list[Row]]:
-    games, dates = game_dates(job)
+    games, dates, waiting = game_dates(job)
     rows = []
     for r in season_csv(
         job, "nba_game_on_off", "nba_game_on_off_{year}.csv", ("game_id", "team_id", "player_id", *MEASURES)
     ):
-        if known_game(job, games, r["game_id"]):
+        if known_game(job, games, waiting, r["game_id"]):
             rows.append(
                 {
                     "game_id": r["game_id"],
@@ -60,4 +60,6 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
     ]
 
 
-SOURCE = Source("nba_on_off", "On/off by game", ("on_off_games",), parse, checks, needs=("games", "player_games"))
+SOURCE = Source(
+    "nba_on_off", "On/off by game", ("on_off_games",), parse, checks, needs=("games", "unplayed_games", "player_games")
+)

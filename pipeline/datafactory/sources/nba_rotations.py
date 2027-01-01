@@ -37,11 +37,11 @@ Span = tuple[float, float]
 
 
 def parse(job: Job) -> dict[str, list[Row]]:
-    games, dates = game_dates(job)
+    games, dates, waiting = game_dates(job)
     stints: list[Row] = []
     by_team: dict[tuple[str, int], list[Row]] = defaultdict(list)
     for r in season_csv(job, "nba_stats_game_rotations", "game_rotations_{year}.csv", COLUMNS):
-        if not known_game(job, games, r["game_id"]):
+        if not known_game(job, games, waiting, r["game_id"]):
             continue
         if not flag(r["rotation_complete"]):
             job.skip("stint of a team-game the publisher marks incomplete")
@@ -194,6 +194,6 @@ SOURCE = Source(
     ("stints", "pair_games"),
     parse,
     checks,
-    needs=("games", "player_games"),
+    needs=("games", "unplayed_games", "player_games"),
     first_season="2015-16",
 )

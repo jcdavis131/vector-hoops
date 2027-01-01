@@ -159,8 +159,8 @@ class Lake:
             known = [r[table.known_at] for r in rows]
             entries[name] = {
                 **write(name, sorted(rows, key=lambda r, key=table.key: tuple(r[k] for k in key))),
-                "known_from": min(known),
-                "known_to": max(known),
+                "known_from": min(known, default=""),
+                "known_to": max(known, default=""),
             }
         aside = {name: write(f"{name}.rejected", rows) for name, rows in (rejected or {}).items() if rows}
         manifest = {"source": source, "batch": batch, "tables": entries, "set_aside": aside, **about}

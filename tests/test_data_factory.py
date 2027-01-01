@@ -39,6 +39,7 @@ from datafactory.releases import (  # noqa: E402
     API,
     due,
     flag,
+    game_dates,
     known_game,
     none_missing,
     number,
@@ -655,15 +656,33 @@ def test_one_season_runs_with_what_belongs_to_no_season(tmp_path, monkeypatch, c
     assert data_factory.main(["--lake", str(tmp_path), "run", "--season", "1999-00"]) == NOT_ALLOWED
 
 
-def test_a_game_ahead_of_the_schedule_waits_and_a_strange_one_fails(lake, monkeypatch):
+def test_only_a_recent_game_may_wait_for_its_result(lake, monkeypatch):
+    late = [
+        {"game_id": f"002250000{n}", "season": SEASON, "game_date": day, "known_at": "2025-12-31"}
+        for n, day in ((8, "2025-12-29"), (9, "2025-12-01"))
+    ]
+    lake.publish("s", SEASON, {"games": [game(1, "2025-12-28")], "unplayed_games": late}, {"code": "", "parents": {}})
     job = Job(nba_on_off.SOURCE, SEASON, lake, None)
     monkeypatch.setattr("datafactory.releases.is_final", lambda season: False)
-    assert not known_game(job, {}, "0022500009")
+    games, _, waiting = game_dates(job)
+    assert waiting == {"0022500008"}
+    assert known_game(job, games, waiting, "0022500001")
+    assert not known_game(job, games, waiting, "0022500008")
     assert job.skipped == {"game ahead of the schedule's results": 1}
-    for strange in ("0022400009", "22500009", "0072500009"):
-        assert known_game(job, {}, strange)
+    for lost in ("0022500009", "0022500007", "0072500009"):  # its rows are rejected by the contract
+        assert known_game(job, games, waiting, lost)
     monkeypatch.setattr("datafactory.releases.is_final", lambda season: True)
-    assert known_game(job, {}, "0022500009")
+    with pytest.raises(ValueError, match="0022500009"):
+        known_game(job, games, waiting, "0022500009")
+
+
+def test_the_list_of_unplayed_games_may_run_empty(lake):
+    left = {"game_id": "0022500009", "season": SEASON, "game_date": "2025-12-30", "known_at": "2025-12-31"}
+    for rows in ([left], []):
+        source = Source(
+            "s", "S", ("unplayed_games",), lambda job, rows=rows: {"unplayed_games": rows}, lambda job, t: []
+        )
+        assert run_batch(source, SEASON, lake, rule()).code == OK
 
 
 def test_an_old_game_that_is_missing_is_named(lake, monkeypatch):
@@ -690,7 +709,7 @@ def test_a_recent_game_waits_until_both_box_files_have_it(lake, monkeypatch):
     monkeypatch.setattr(nba_box_scores, "season_csv", lambda job, tag, name, columns: files[tag])
     monkeypatch.setattr("datafactory.releases.is_final", lambda season: False)
     job = Job(nba_box_scores.SOURCE, SEASON, lake, None)
-    monkeypatch.setattr(job, "rows", lambda table: games)
+    monkeypatch.setattr(job, "rows", lambda table: games if table == "games" else [])
     tables = nba_box_scores.parse(job)
     assert [r["game_id"] for r in tables["player_games"]] == ids[1:2]
     assert [r["game_id"] for r in tables["team_games"]] == ids[:2]  # an old game with half a box stays, and fails

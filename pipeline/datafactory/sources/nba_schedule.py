@@ -30,6 +30,7 @@ TEAMS = {**dict.fromkeys(range(1995, 2004), 29), **dict.fromkeys(range(2004, 210
 
 def parse(job: Job) -> dict[str, list[Row]]:
     games: list[Row] = []
+    unplayed: list[Row] = []
     teams: dict[int, Row] = {}
     nba = TABLES["games"].columns["home_team_id"]
     for r in season_csv(job, RELEASE, "nba_schedule_{year}.csv.gz", COLUMNS):
@@ -39,6 +40,14 @@ def parse(job: Job) -> dict[str, list[Row]]:
             continue
         if not r["home_pts"]:
             job.skip(OVERDUE if r["game_date"] < _expected_by(job) else "not played yet")
+            unplayed.append(
+                {
+                    "game_id": r["game_id"],
+                    "season": job.batch,
+                    "game_date": r["game_date"],
+                    "known_at": job.fetched_on(f"{RELEASE}.json"),
+                }
+            )
             continue
         games.append(
             {
@@ -60,7 +69,7 @@ def parse(job: Job) -> dict[str, list[Row]]:
                 "name": r[f"{side}_team_name"],
                 "known_at": f"{job.batch[:4]}-07-01",
             }
-    return {"games": games, "team_seasons": list(teams.values())}
+    return {"games": games, "team_seasons": list(teams.values()), "unplayed_games": unplayed}
 
 
 def _expected_by(job: Job) -> str:
@@ -115,4 +124,4 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
     ]
 
 
-SOURCE = Source("nba_schedule", "NBA schedule and results", ("games", "team_seasons"), parse, checks)
+SOURCE = Source("nba_schedule", "NBA schedule and results", ("games", "team_seasons", "unplayed_games"), parse, checks)

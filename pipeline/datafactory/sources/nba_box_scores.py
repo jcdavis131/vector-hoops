@@ -36,7 +36,7 @@ def clock_seconds(text: str) -> int:
 
 
 def parse(job: Job) -> dict[str, list[Row]]:
-    games, dates = game_dates(job)
+    games, dates, waiting = game_dates(job)
     players, teams = [], []
     for r in season_csv(
         job,
@@ -44,7 +44,7 @@ def parse(job: Job) -> dict[str, list[Row]]:
         "player_boxscores_{year}.csv",
         (*SHARED_COLUMNS, "person_id", "position", "plus_minus_points"),
     ):
-        if not known_game(job, games, r["game_id"]):
+        if not known_game(job, games, waiting, r["game_id"]):
             continue
         if not r["minutes"]:
             job.skip("player did not play")
@@ -63,7 +63,7 @@ def parse(job: Job) -> dict[str, list[Row]]:
             }
         )
     for r in season_csv(job, "nba_stats_team_boxscores", "team_boxscores_{year}.csv", (*SHARED_COLUMNS, "side")):
-        if known_game(job, games, r["game_id"]):
+        if known_game(job, games, waiting, r["game_id"]):
             teams.append(
                 {
                     "game_id": r["game_id"],
@@ -75,12 +75,12 @@ def parse(job: Job) -> dict[str, list[Row]]:
             )
     # Two files, updated apart: a recent game that only one of them has waits for the other.
     alone = {r["game_id"] for r in players} ^ {r["game_id"] for r in teams}
-    waiting = alone - due(job)
-    for _ in waiting:
+    halves = alone - due(job)
+    for _ in halves:
         job.skip("recent game with only a player or only a team box score")
     return {
-        "player_games": [r for r in players if r["game_id"] not in waiting],
-        "team_games": [r for r in teams if r["game_id"] not in waiting],
+        "player_games": [r for r in players if r["game_id"] not in halves],
+        "team_games": [r for r in teams if r["game_id"] not in halves],
     }
 
 
@@ -137,4 +137,14 @@ def checks(job: Job, tables: Mapping[str, list[Row]]) -> list[Check]:
     ]
 
 
-SOURCE = Source("nba_box_scores", "NBA box scores", ("player_games", "team_games"), parse, checks, needs=("games",))
+SOURCE = Source(
+    "nba_box_scores",
+    "NBA box scores",
+    ("player_games", "team_games"),
+    parse,
+    checks,
+    needs=(
+        "games",
+        "unplayed_games",
+    ),
+)
