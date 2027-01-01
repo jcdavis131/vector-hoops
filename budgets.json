@@ -116,7 +116,7 @@
     }
   },
   "interaction": {
-    "js_total_bytes": 1216512,
+    "js_total_bytes": 1220608,
     "js_worst_page_bytes": 384000,
     "assets_worst_page_bytes": 1971200
   }
