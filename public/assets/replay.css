@@ -106,3 +106,12 @@ body.rp-chrome0 .site-footer{ display: none; }
 body.rp-chrome0 .rp{ padding-block: 12px 20px; }
 /* game-header.js markup (.gh-*): layout only until the kit styles it (kit request, wave 2.4) */
 #gameHeader .gh{ display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--t-sm); color: var(--fg-2); }
+
+/* ---- Court Replay tactical plate ---- */
+.rp-tactical{ grid-column:1 / -1; }
+#rpHeat{ display:block; width:100%; height:auto; aspect-ratio:94/50; border-radius:var(--radius); }
+.rp-tac-filter{ margin:0 0 var(--s-2); }
+.rp-tac-stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin-top:var(--s-2); }
+.rp-tac-team{ display:grid; gap:2px; padding:10px 12px; border:1px solid var(--line-2); border-radius:var(--radius); font-size:var(--t-sm); color:var(--fg-2); }
+.rp-tac-team b{ color:var(--fg); font-family:var(--font-display); }
+.rp-tac-team .sw{ display:inline-block; width:10px; height:10px; margin-right:6px; box-shadow:0 0 0 1px var(--line-2); }
