@@ -1,4 +1,5 @@
 """Court Replay tactical plate: real PBP stats, honest labels, wired + mirrored."""
+
 import json
 import re
 import subprocess
@@ -20,16 +21,22 @@ def test_tactical_compute_on_real_game():
     game = json.loads((ROOT / "assets/replays/0022600001.json").read_text(encoding="utf-8"))
     js = (ROOT / "assets/replay-tactical.js").read_text(encoding="utf-8")
     # extract compute() by stubbing DOM in node
-    harness = """
+    harness = (
+        """
 global.document={getElementById:id=>id==='rpHeat'?{getContext:()=>({}),width:752,height:400}:id==='rpTacStats'?{}:null,querySelectorAll:()=>[]};
 global.window={};
-""" + js + """
+"""
+        + js
+        + """
 const G=require(process.argv[1]); const c=window.CourtReplayTactical.compute(G,G.events.length-1);
 console.log(JSON.stringify(c));
 """
+    )
     out = subprocess.run(
         ["node", "-e", harness, str(ROOT / "assets/replays/0022600001.json")],
-        capture_output=True, text=True, timeout=60,
+        capture_output=True,
+        text=True,
+        timeout=60,
     )
     assert out.returncode == 0, out.stderr
     c = json.loads(out.stdout.strip().splitlines()[-1])
