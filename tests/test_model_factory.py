@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -552,7 +553,7 @@ def test_runs_asked_different_questions_are_not_ranked(store):
     assert jobs.compare(store, a, b)["seeds"]
 
 
-def test_a_retrained_model_is_judged_on_seasons_neither_has_seen(store):
+def test_a_retrained_model_is_judged_on_seasons_neither_has_seen(store, tmp_path):
     """New data moves the split along: the old run never saw those seasons either."""
     old = jobs.train(store, "tiny", TINY, freeze(store, seasons=range(2017, 2026)), [0, 1], "cpu")
     longer = freeze(store, seasons=range(2017, 2027), train_through=2023)
@@ -562,6 +563,9 @@ def test_a_retrained_model_is_judged_on_seasons_neither_has_seen(store):
         if made == shorter:
             looks = store.root / "test-looks.jsonl"
             before = len(looks.read_text().splitlines())
+            bring_in(store, tmp_path, made, dataset.load(store, made).x, "added")
+            assert "test_opened" in jobs.compare(store, new, old)
+            before += 2
             for pair in ((new, old), (old, new)):
                 found = jobs.judge(store, *pair)
                 assert found["questions"] == 2 * PLAYERS
@@ -605,6 +609,13 @@ def test_opening_the_test_split_is_counted(store, tmp_path):
     assert [jobs.judge(store, run, None, final=True)["test_opened"] for _ in range(2)] == [1, 2]
     assert set(jobs.compare(store, run, run, final=True)["by_season"]) == {"2024", "2025"}
     assert jobs.judge(store, run, None, final=True)["test_opened"] == 4
+
+
+def test_looks_made_at_the_same_moment_are_all_counted(store):
+    store.root.mkdir(parents=True)
+    with ThreadPoolExecutor(4) as pool:
+        counts = list(pool.map(lambda i: store.note_test_look(i=i), range(40)))
+    assert sorted(counts) == list(range(1, 41))
 
 
 def test_an_edited_file_is_noticed(store, tmp_path, capsys):

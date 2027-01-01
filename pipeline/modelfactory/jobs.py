@@ -317,7 +317,7 @@ def judge(store: Store, a: str, b: str | None, *, final: bool = False) -> dict[s
 
     one, other = (measure.scores(r) for r in rank((ours, opponent)))
     runs = [a] if b is None else [a, b]
-    averaged = [len(s) or store.record("runs", r)["seeds_averaged"] for r, s in zip(runs, seeds, strict=True)]
+    averaged = [len(s) or store.record("runs", r).get("seeds_averaged", 1) for r, s in zip(runs, seeds, strict=True)]
     ranked = [rank(s) for s in seeds]
     by_luck = {k: measure.luck(ranked, averaged, k) for k in one}
     gap = measure.difference(one, other, data.player_id[asked], {k: v or 0.0 for k, v in by_luck.items()})
@@ -326,7 +326,7 @@ def judge(store: Store, a: str, b: str | None, *, final: bool = False) -> dict[s
     unfair, doubts = _doubts(store, data, a, b, split)
     if by_luck[measure.MAIN] is not None:
         doubts += [
-            f"{r} kept no seeds, so its luck is taken to be like the other's"
+            f"{r} kept no seeds, so its luck is taken to be like the other's; an average of several trainings usually beats one"
             for r, s in zip(runs, seeds, strict=True)
             if not s
         ]

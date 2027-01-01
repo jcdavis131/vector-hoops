@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import re
+import time
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any
@@ -117,8 +118,8 @@ class Store:
             for name in self.names(kind):
                 try:
                     files = self.record(kind, name)["files"]
-                except StoreError:
-                    bad.append(f"{kind}/{name}/record.json")
+                except StoreError as e:
+                    bad.append(str(e))
                     continue
                 for file, want in files.items():
                     path = self.folder(kind, name) / file
@@ -129,6 +130,11 @@ class Store:
     def note_test_look(self, **about: Any) -> int:
         """Record that the test split was opened. Returns how often it has been."""
         path = self.root / "test-looks.jsonl"
-        with path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"at": now(), **about}) + "\n")
-        return len(path.read_text(encoding="utf-8").splitlines())
+        for _ in range(200):  # judging needs no store lock, so two looks can come at once
+            with exclusive(self.root / ".looks.lock") as mine:
+                if mine:
+                    with path.open("a", encoding="utf-8") as fh:
+                        fh.write(json.dumps({"at": now(), **about}) + "\n")
+                    return len(path.read_text(encoding="utf-8").splitlines())
+            time.sleep(0.05)
+        raise StoreError(f"{path} stayed locked, so this look could not be counted")
