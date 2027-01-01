@@ -672,8 +672,9 @@ def test_only_a_recent_game_may_wait_for_its_result(lake, monkeypatch):
     for lost in ("0022500009", "0022500007", "0072500009"):  # its rows are rejected by the contract
         assert known_game(job, games, waiting, lost)
     monkeypatch.setattr("datafactory.releases.is_final", lambda season: True)
-    with pytest.raises(ValueError, match="0022500009"):
-        known_game(job, games, waiting, "0022500009")
+    for lost in ("0022500009", "0022500008"):  # listed without a result is no excuse either
+        with pytest.raises(ValueError, match=lost):
+            known_game(job, games, waiting, lost)
 
 
 def test_the_list_of_unplayed_games_may_run_empty(lake):

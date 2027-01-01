@@ -78,11 +78,11 @@ def known_game(job: Job, games: dict[str, Row], waiting: set[str], game_id: str)
     if game_id[:3] in ("001", "003"):
         job.skip("all-star or exhibition game")
         return False
+    if is_final(job.batch):
+        raise ValueError(f"game {game_id} has no result in the schedule, though the season is over")
     if game_id in waiting:
         job.skip("game ahead of the schedule's results")
         return False
-    if is_final(job.batch):
-        raise ValueError(f"game {game_id} has no result in the schedule, though the season is over")
     return True
 
 
