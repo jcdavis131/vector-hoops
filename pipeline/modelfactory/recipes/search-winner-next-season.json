@@ -1,0 +1,1 @@
+{"epochs": 150, "width": 128, "heads": 4, "layers": 2, "widen": 2, "out": 64, "dropout": 0.0514, "rate": 0.000319, "decay": 0.0000826, "batch": 512, "sharpness": 0.04, "style": 0.0835, "spread": 0.1733, "next_season": 1.0}

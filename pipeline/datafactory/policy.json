@@ -1,0 +1,221 @@
+{
+ "readme": "Who allowed what. States: planned, pilot, approved, blocked (see datafactory/policy.py). Only the owner moves a source to approved, and the entry then says who and when. Nothing here permits publishing the data.",
+ "sources": {
+  "nba_schedule": {
+   "state": "approved",
+   "modality": "tabular",
+   "batches": [
+    "2025-26",
+    "2026-27"
+   ],
+   "max_mb": 5,
+   "why": "Approved 2027-01-01 for research and educational use: latest data for retrains, and older seasons backfilled season by season (run --season <season>). Batches listed are the nightly/default set; approval allows any batch of this source within its size limit.",
+   "terms": "NBA statistics: news or private, non-commercial use, with credit. SportsDataverse's CC BY 4.0 covers only its own compilation.",
+   "terms_url": "https://www.nba.com/termsofuse",
+   "decided_by": "Cameron",
+   "decided_on": "2027-01-01"
+  },
+  "nba_rosters": {
+   "state": "approved",
+   "modality": "tabular",
+   "batches": [
+    "2025-26",
+    "2026-27"
+   ],
+   "max_mb": 5,
+   "why": "Approved 2027-01-01 for research and educational use: latest data for retrains, and older seasons backfilled season by season (run --season <season>). Batches listed are the nightly/default set; approval allows any batch of this source within its size limit.",
+   "terms": "As nba_schedule.",
+   "terms_url": "https://www.nba.com/termsofuse",
+   "decided_by": "Cameron",
+   "decided_on": "2027-01-01"
+  },
+  "nba_box_scores": {
+   "state": "approved",
+   "modality": "tabular",
+   "batches": [
+    "2025-26",
+    "2026-27"
+   ],
+   "max_mb": 12,
+   "why": "Approved 2027-01-01 for research and educational use: latest data for retrains, and older seasons backfilled season by season (run --season <season>). Batches listed are the nightly/default set; approval allows any batch of this source within its size limit.",
+   "terms": "As nba_schedule.",
+   "terms_url": "https://www.nba.com/termsofuse",
+   "decided_by": "Cameron",
+   "decided_on": "2027-01-01"
+  },
+  "nba_rotations": {
+   "state": "approved",
+   "modality": "lineups",
+   "batches": [
+    "2025-26",
+    "2026-27"
+   ],
+   "max_mb": 15,
+   "why": "Approved 2027-01-01 for research and educational use: latest data for retrains, and older seasons backfilled season by season (run --season <season>). Batches listed are the nightly/default set; approval allows any batch of this source within its size limit.",
+   "terms": "As nba_schedule.",
+   "terms_url": "https://www.nba.com/termsofuse",
+   "decided_by": "Cameron",
+   "decided_on": "2027-01-01"
+  },
+  "nba_on_off": {
+   "state": "approved",
+   "modality": "lineups",
+   "batches": [
+    "2025-26",
+    "2026-27"
+   ],
+   "max_mb": 15,
+   "why": "Approved 2027-01-01 for research and educational use: latest data for retrains, and older seasons backfilled season by season (run --season <season>). Batches listed are the nightly/default set; approval allows any batch of this source within its size limit.",
+   "terms": "As nba_schedule.",
+   "terms_url": "https://www.nba.com/termsofuse",
+   "decided_by": "Cameron",
+   "decided_on": "2027-01-01"
+  },
+  "nba_shots": {
+   "state": "approved",
+   "modality": "movement",
+   "batches": [
+    "2025-26",
+    "2026-27"
+   ],
+   "max_mb": 45,
+   "why": "Approved 2027-01-01 for research and educational use: latest data for retrains, and older seasons backfilled season by season (run --season <season>). Batches listed are the nightly/default set; approval allows any batch of this source within its size limit.",
+   "terms": "As nba_schedule.",
+   "terms_url": "https://www.nba.com/termsofuse",
+   "decided_by": "Cameron",
+   "decided_on": "2027-01-01"
+  },
+  "season_totals": {
+   "state": "approved",
+   "modality": "tabular",
+   "batches": [
+    "2025-26",
+    "2026-27"
+   ],
+   "max_mb": 1,
+   "why": "Approved 2027-01-01 for research and educational use: latest data for retrains, and older seasons backfilled season by season (run --season <season>). Batches listed are the nightly/default set; approval allows any batch of this source within its size limit.",
+   "terms": "As nba_schedule; added up here, nothing downloaded.",
+   "terms_url": "https://www.nba.com/termsofuse",
+   "decided_by": "Cameron",
+   "decided_on": "2027-01-01"
+  },
+  "hoops_tracking": {
+   "state": "approved",
+   "modality": "movement",
+   "batches": [
+    "2025-26"
+   ],
+   "max_mb": 1,
+   "why": "Approved 2027-01-01 for research and educational use: latest data for retrains, and older seasons backfilled season by season (run --season <season>). Batches listed are the nightly/default set; approval allows any batch of this source within its size limit.",
+   "terms": "NBA statistics, already in this repository.",
+   "terms_url": "https://www.nba.com/termsofuse",
+   "decided_by": "Cameron",
+   "decided_on": "2027-01-01"
+  },
+  "wikidata_players": {
+   "state": "approved",
+   "modality": "identity",
+   "batches": [
+    "all"
+   ],
+   "max_mb": 15,
+   "why": "Approved 2027-01-01 for research and educational use: latest data for retrains, and older seasons backfilled season by season (run --season <season>). Batches listed are the nightly/default set; approval allows any batch of this source within its size limit.",
+   "terms": "CC0: free to use.",
+   "terms_url": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+   "decided_by": "Cameron",
+   "decided_on": "2027-01-01"
+  },
+  "wikipedia_bios": {
+   "state": "approved",
+   "modality": "text",
+   "batches": [
+    "2025-26.OKC",
+    "2025-26.NYK"
+   ],
+   "max_mb": 20,
+   "why": "Approved 2027-01-01 for research and educational use: latest data for retrains, and older seasons backfilled season by season (run --season <season>). Batches listed are the nightly/default set; approval allows any batch of this source within its size limit.",
+   "terms": "CC BY-SA 4.0: credit the page and share changes alike.",
+   "terms_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "decided_by": "Cameron",
+   "decided_on": "2027-01-01"
+  },
+  "wikipedia_teams": {
+   "state": "approved",
+   "modality": "text",
+   "batches": [
+    "2025-26",
+    "2026-27"
+   ],
+   "max_mb": 20,
+   "why": "Approved 2027-01-01 for research and educational use: latest data for retrains, and older seasons backfilled season by season (run --season <season>). Batches listed are the nightly/default set; approval allows any batch of this source within its size limit.",
+   "terms": "As wikipedia_bios.",
+   "terms_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "decided_by": "Cameron",
+   "decided_on": "2027-01-01"
+  },
+  "commons_images": {
+   "state": "approved",
+   "modality": "image",
+   "batches": [
+    "all"
+   ],
+   "max_mb": 15,
+   "why": "Approved 2027-01-01 for research and educational use: latest data for retrains, and older seasons backfilled season by season (run --season <season>). Batches listed are the nightly/default set; approval allows any batch of this source within its size limit.",
+   "terms": "Each file has its own free licence, kept with the row. A licence covers copyright, not the player's right to their likeness.",
+   "terms_url": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+   "decided_by": "Cameron",
+   "decided_on": "2027-01-01"
+  },
+  "nba_injury_reports": {
+   "state": "planned",
+   "modality": "text",
+   "why": "Every version of the league's injury report. 67 MB a season as CSV, 0.9 MB as Parquet; needs the pyarrow package or a larger limit. Starts December 2018; use the last version before tip-off.",
+   "terms": "As nba_schedule.",
+   "terms_url": "https://www.nba.com/termsofuse"
+  },
+  "sportvu_2015": {
+   "state": "planned",
+   "modality": "movement",
+   "why": "Player and ball positions, 631 games of 2015-16, 3.8 GB. No licence is stated anywhere, so the owner decides.",
+   "terms": "None found; the NBA withdrew public access.",
+   "terms_url": "https://github.com/linouk23/NBA-Player-Movements/issues/15"
+  },
+  "news": {
+   "state": "planned",
+   "modality": "text",
+   "why": "Article text belongs to its publishers. Headlines and links need a source whose terms allow it.",
+   "terms": "Differs by publisher.",
+   "terms_url": ""
+  },
+  "nba_headshots": {
+   "state": "blocked",
+   "modality": "image",
+   "why": "NBA.com photos and team logos may not be reused.",
+   "terms": "NBA.com terms of use.",
+   "terms_url": "https://www.nba.com/termsofuse"
+  },
+  "basketball_reference": {
+   "state": "blocked",
+   "modality": "tabular",
+   "why": "Its terms bar using the site's content to train AI models. Research and educational intent (Cameron, 2027-01-01) does not lift that bar, so it stays blocked.",
+   "terms": "Sports Reference data use page.",
+   "terms_url": "https://www.sports-reference.com/data_use.html"
+  },
+  "nba_live_sites": {
+   "state": "blocked",
+   "modality": "tabular",
+   "why": "stats.nba.com and cdn.nba.com refuse automated clients; getting past that would mean posing as a browser.",
+   "terms": "As nba_schedule.",
+   "terms_url": "https://www.nba.com/termsofuse"
+  }
+ },
+ "decisions": {
+  "decided_by": "Cameron",
+  "decided_on": "2027-01-01",
+  "use": "Research and educational use only. This records the intended use; it does not lift any source's terms. Blocked sources stay blocked, and nothing here clears data or models for publishing, fantasy, or gambling use.",
+  "latest_data": "Collect the latest season for model retrains; the current season stays in policy and rolls over each November.",
+  "all_data": "Train on all data the policy allows, including older seasons backfilled season by season. Compare every retrained embedding with orthogonal Procrustes alignment (plus CKA and shared neighbours) before judging it.",
+  "nightly": "Collect nightly at 03:00 America/Chicago: run --season current, then verify. No merge, deploy, or model promotion is authorised by the schedule.",
+  "public_email": "Open: data/market_cultural/wikipedia_bios.json (on master, not in this PR) carries a personal contact email inside its top-level ua user-agent string. Cameron asked what this is on 2027-01-01; no removal decision yet. Recommended: replace it with the project URL on the next rebuild and keep any contact address in the HOOPS_CONTACT environment variable, never committed. Editing the current file would not erase git history."
+ }
+}
