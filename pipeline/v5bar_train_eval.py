@@ -50,7 +50,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "pipeline" / "data"
 OUT = ROOT / "pipeline" / "v5bar_results.json"
-EPOCH_ARMS = tuple(int(x) for x in (sys.argv[1] if len(sys.argv) > 1 else "80,40").split(","))
+EPOCH_ARMS = tuple(
+    int(x) for x in (sys.argv[1] if len(sys.argv) > 1 else "80,40").split(",")
 )
 SEEDS = (0, 1, 2)
 BO_REFERENCE = {
