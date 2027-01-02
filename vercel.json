@@ -276,6 +276,15 @@
           "value": "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
         }
       ],
+      "source": "/models/emb-bo"
+    },
+    {
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
+        }
+      ],
       "source": "/models/emb-v7"
     },
     {
@@ -406,6 +415,10 @@
     {
       "source": "/models/mtnn-v5",
       "destination": "/models/mtnn-v5.html"
+    },
+    {
+      "source": "/models/emb-bo",
+      "destination": "/models/emb-bo.html"
     },
     {
       "source": "/models/emb-v7",
