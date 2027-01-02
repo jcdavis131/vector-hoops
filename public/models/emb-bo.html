@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BO challenger shadow — model card — Vector Hoops</title>
+<style>
+:root{--bg:#0e1220;--card:#171d31;--ink:#eef1ff;--mut:#9aa6c7;--acc:#ffb347;--acc2:#5ee1a0;--line:#2a3352}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1080px;margin:auto;padding:28px 18px 48px}h1{font-size:32px;margin:0 0 4px}h2{font-size:19px;margin:0 0 12px;color:var(--acc)}
+.sub{color:var(--mut);margin-bottom:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--mut);margin:2px}
+.warn{color:var(--acc);border-color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+.note{color:var(--mut);font-size:14px}.honest{border-left:4px solid var(--acc);padding-left:12px}
+</style></head><body><div class="wrap">
+<h1>Hoops Embedding — BO Challenger (shadow)</h1>
+<div class="sub">Bayesian-optimization challenger · trained 2026-12-31 on nugatron (RTX 4080 Laptop) ·
+<span class="tag warn">SHADOW — NOT SCORING</span><span class="tag warn">PROMOTION NOT PROVEN</span><span class="tag">champion v5 untouched</span></div>
+
+<section class="card"><h2>Eval — next-season retrieval (held-out, season split)</h2>
+<table><tr><th>Model</th><th>Val top1</th><th>Val top5</th><th>Test top1</th><th>Test top5</th><th>n val/test</th></tr>
+<tr><td><b>BO finals ensemble</b></td><td><b>.5361</b></td><td><b>.7758</b></td><td><b>.5592</b></td><td><b>.8136</b></td><td>776 / 397</td></tr>
+<tr><td>v7 challenger (same protocol)</td><td>.4549</td><td>.6856</td><td>.5214</td><td>.7179</td><td>776 / 397</td></tr>
+<tr><td>MTNN v5 champion (transductive, in-sample*)</td><td>.7655</td><td>.9330</td><td>.7859</td><td>.9471</td><td>776 / 397</td></tr></table>
+<p class="note honest">* v5 was trained on the full corpus including val/test seasons, so its row is
+<b>in-sample and not held-out comparable</b>. The honest bar is the v5 recipe retrained on the
+train split only (start year ≤ 2021) under this same protocol. Until that bar and a promotion
+decision exist, this challenger stays shadow: opt-in via <code>?model=v7shadow</code>, never
+changing a grade, answer, streak, or share.</p></section>
+
+<section class="card"><h2>How it was found</h2>
+<p class="note">GP surrogate (RBF) + Expected Improvement over tokenization, width/depth,
+dropout, lr/wd, temperature, SupCon/VICReg weights, era normalization, batch, output dim.
+48 trials × 60 epochs; finals top-5 configs × 150 epochs × 3 seeds, Procrustes-aligned ensemble.
+Best config: per-feature FT tokens, d128, 4 heads, 2 layers, dropout .051, lr 3.19e-4,
+temperature .04, era-norm none, batch 512, 64-d out. All 5 finals beat v7 on both splits.</p>
+<p class="note">Artifact: <code>embeddings_bo.npz</code> sha256 <code>6e2ce915…</code>, still on
+nugatron — not retrieved to this repo, so shadow compare panels fail closed to the champion.
+Human twin gold n=0. Cluster namespace <code>v7.k8.*</code>.</p></section>
+</div>
+<!-- footer:stamped -->
+<footer class="site-footer">
+  <nav class="site-footer__sitemap" aria-label="Sitemap">
+    <div class="site-footer__col">
+      <a href="/games">Play</a>
+      <a href="/#atlas">The Map</a>
+      <a href="/players">Players</a>
+      <a href="/guide">Learn</a>
+      <a href="https://github.com/jcdavis131/vector-hoops" rel="noopener">GitHub</a>
+      <a href="https://dumbmodel.com" rel="noopener">dumbmodel</a>
+    </div>
+  </nav>
+  <p class="site-footer__attribution">Scores and stats from stats.nba.com and ESPN · A <a href="https://dumbmodel.com">dumbmodel</a> project</p>
+</footer>
+<!-- /footer:stamped -->
+</body></html>
