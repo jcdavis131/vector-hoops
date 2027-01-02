@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Algorithm Tech Tree — every canonical algorithm, one tree — dumbmodel</title>
+<meta name="description" content="The comprehensive algorithm tech tree: search, graphs, optimization, classical ML, deep learning, RL, probabilistic, causal and agentic algorithms — prerequisites, math, failure modes, live demos.">
+<link rel="canonical" href="https://hoops.dumbmodel.com/tech-tree">
+<link rel="stylesheet" href="/assets/algorithm-tech-tree.css?v=413c9a2d">
+</head><body>
+<header class="topbar"><b>dumbmodel</b><span>ALGORITHM TECH TREE</span><span id="hdr-count" class="mut"></span><span class="sp"></span><button id="share" type="button">Share card</button></header>
+<main>
+<section class="hero">
+<h1>Every algorithm.<br>One tech tree.</h1>
+<p class="sub">From Euclid and binary search to Jev, diffusion, and agentic search — each node unlocks the next. Click any node for the plain idea, the mechanism, the math core, complexity, where it breaks, and what it unlocks.</p>
+<p class="honest" id="coverage"></p>
+<div class="stats" id="stats"></div>
+</section>
+<section class="controls" aria-label="Tree controls">
+<input id="search" type="search" placeholder="Search 300+ algorithms… (try: attention, flow, causal)" aria-label="Search algorithms">
+<select id="era" aria-label="Era filter"><option value="">All eras</option></select>
+<div class="views" role="tablist" aria-label="View">
+<button data-view="tree" class="on" type="button">Tech tree</button>
+<button data-view="list" type="button">Era list</button>
+<button data-view="climb" type="button">Climb mode</button>
+</div>
+<div id="branches" class="chips" aria-label="Branch filters"></div>
+</section>
+<section id="tree-wrap">
+<div class="tree-tools">
+<button id="zin" type="button" aria-label="Zoom in">+</button>
+<button id="zout" type="button" aria-label="Zoom out">−</button>
+<button id="zfit" type="button">Fit</button>
+<span class="mut small">Drag to pan · scroll to zoom · gold path = unlock chain to selected node</span>
+</div>
+<div id="tree-viewport"><svg id="tree" role="img" aria-label="Algorithm tech tree graph"></svg></div>
+</section>
+<section id="list-wrap" hidden></section>
+<section id="climb-wrap" hidden></section>
+<section class="foot-note">
+<h2>How to read this tree</h2>
+<p>Left is older / more foundational; an arrow means “you want this in your head before that.” Depth is the longest prerequisite chain, not just the year — some old ideas (Bayes, 1763) unlock very new ones. Branch color is the family. A ★ means we run a live instance of it in our own stack.</p>
+<p id="integrity" class="mono small"></p>
+</section>
+</main>
+<aside id="panel" hidden aria-label="Algorithm detail">
+<button id="panel-close" type="button" aria-label="Close detail">×</button>
+<div id="panel-body"></div>
+</aside>
+<!-- footer:stamped -->
+<footer class="site-footer">
+  <nav class="site-footer__sitemap" aria-label="Sitemap">
+    <div class="site-footer__col">
+      <span class="site-footer__col-title">Play</span>
+      <a href="/play">Daily Court</a>
+      <a href="/map-guess">Map Hunt</a>
+      <a href="/twenty-questions">Twenty Questions</a>
+      <a href="/play/era-crossed">Era Crossed</a>
+      <a href="/replay">Pixel Replay</a>
+    </div>
+    <div class="site-footer__col">
+      <span class="site-footer__col-title">Explore</span>
+      <a href="/live">Live</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/players">Players</a>
+      <a href="/seasons">Seasons</a>
+      <a href="/teams">Teams</a>
+      <a href="/games">Games</a>
+      <a href="/compare">Compare</a>
+      <a href="/insights">Insights</a>
+      <a href="/twin-network">Twin Networks</a>
+      <a href="/playoff-runs">Playoff Runs</a>
+      <a href="/taxonomy">Taxonomy</a>
+      <a href="/guide">Guide</a>
+    </div>
+    <div class="site-footer__col">
+      <span class="site-footer__col-title">How it works</span>
+      <a href="/methods">Methods</a>
+      <a href="/models/mtnn-v5">Models</a>
+      <a href="https://github.com/jcdavis131/vector-hoops" rel="noopener">Source on GitHub</a>
+    </div>
+  </nav>
+  <p class="site-footer__attribution">Scores and stats from stats.nba.com and ESPN · A <a href="https://dumbmodel.com">dumbmodel</a> project</p>
+</footer>
+<!-- /footer:stamped -->
+<script src="/assets/algorithm-tech-tree.js?v=264f6900"></script>
+</body></html>
