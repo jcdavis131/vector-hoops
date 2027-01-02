@@ -50,7 +50,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "pipeline" / "data"
 OUT = ROOT / "pipeline" / "v5bar_results.json"
-EPOCH_ARMS = (80, 40)
+EPOCH_ARMS = tuple(int(x) for x in (sys.argv[1] if len(sys.argv) > 1 else "80,40").split(","))
+)
 SEEDS = (0, 1, 2)
 BO_REFERENCE = {
     "source": "hoops-embedding/bo/REPORT-BO.md finals ensemble",
@@ -158,6 +159,23 @@ def train_one(epochs: int, seed: int) -> dict:
         "--run-dir",
         str(run_dir),
     ]
+    existing = run_dir / "embedding_v3.npz"
+    if existing.exists():
+        print(f"RESUME skip train, reuse {existing}", flush=True)
+        npz = np.load(existing, allow_pickle=False)
+        return {
+            "epochs": epochs,
+            "seed": seed,
+            "returncode": 0,
+            "resumed": True,
+            "emb_shape": list(npz["E"].shape),
+            "eval": evaluate(
+                npz["E"].astype(np.float64), npz["player_id"], npz["season"]
+            ),
+            "_emb": npz["E"].astype(np.float64),
+            "_pids": npz["player_id"],
+            "_seasons": npz["season"],
+        }
     print("RUN", " ".join(cmd), flush=True)
     t0 = time.time()
     proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -234,6 +252,10 @@ def main() -> int:
         else:
             failed = True
         arms[f"epochs{epochs}"] = arm
+        payload["arms"] = arms
+        payload["status"] = "partial"
+        payload["wall_secs"] = round(time.time() - t0, 1)
+        write_results(payload)
     payload["arms"] = arms
     payload["status"] = "failed" if failed else "ok"
     payload["wall_secs"] = round(time.time() - t0, 1)
