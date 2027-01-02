@@ -337,6 +337,7 @@ def test_the_client_never_poses_as_a_browser(monkeypatch):
     monkeypatch.delenv(net.CONTACT_ENV, raising=False)
     assert "Mozilla" not in net.user_agent()
     assert "@" not in net.user_agent()
+    assert "https://hoops.dumbmodel.com" in net.user_agent()
     monkeypatch.setenv(net.CONTACT_ENV, "https://example.org/data")
     assert "https://example.org/data" in net.user_agent()
 

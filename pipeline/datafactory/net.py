@@ -21,6 +21,8 @@ from typing import Any
 from ingest import BlockedError, FetchError, is_network_error
 
 CONTACT_ENV = "HOOPS_CONTACT"  # a web page or address the owner is happy to publish; Wikimedia asks for one
+# Project URL; a personal address belongs in HOOPS_CONTACT, never committed.
+DEFAULT_CONTACT = "https://hoops.dumbmodel.com"
 RETRIES = 4
 PAUSE_S = 1.0
 SLOW_S, SLOW_PAUSE_S = 1.0, 5.0  # Wikimedia asks for a longer pause after a slow reply
@@ -29,7 +31,7 @@ MAX_WAIT_S = 120.0
 
 def user_agent() -> str:
     contact = os.environ.get(CONTACT_ENV, "").strip()
-    return f"hoops-data-factory/1.0 ({contact or 'non-commercial research'}; python-urllib)"
+    return f"hoops-data-factory/1.0 ({contact or DEFAULT_CONTACT}; python-urllib)"
 
 
 class _HttpsOnly(urllib.request.HTTPRedirectHandler):

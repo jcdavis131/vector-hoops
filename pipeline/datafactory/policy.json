@@ -169,7 +169,7 @@
   "nba_injury_reports": {
    "state": "planned",
    "modality": "text",
-   "why": "Every version of the league's injury report. 67 MB a season as CSV, 0.9 MB as Parquet; needs the pyarrow package or a larger limit. Starts December 2018; use the last version before tip-off.",
+   "why": "Every version of the league's injury report. 67 MB a season as CSV, 0.9 MB as Parquet; pyarrow==27.0.0 approved and pinned for the factory lane only (pipeline/requirements-factory.txt, factory venv; not the site, not CI). Starts December 2018; use the last version before tip-off.",
    "terms": "As nba_schedule.",
    "terms_url": "https://www.nba.com/termsofuse"
   },
@@ -216,6 +216,6 @@
   "latest_data": "Collect the latest season for model retrains; the current season stays in policy and rolls over each November.",
   "all_data": "Train on all data the policy allows, including older seasons backfilled season by season. Compare every retrained embedding with orthogonal Procrustes alignment (plus CKA and shared neighbours) before judging it.",
   "nightly": "Collect nightly at 03:00 America/Chicago: run --season current, then verify. No merge, deploy, or model promotion is authorised by the schedule.",
-  "public_email": "Open: data/market_cultural/wikipedia_bios.json (on master, not in this PR) carries a personal contact email inside its top-level ua user-agent string. Cameron asked what this is on 2027-01-01; no removal decision yet. Recommended: replace it with the project URL on the next rebuild and keep any contact address in the HOOPS_CONTACT environment variable, never committed. Editing the current file would not erase git history."
+  "public_email": "Resolved 2027-01-01 (Cameron): the personal contact email in the top-level ua string of data/market_cultural/wikipedia_bios.json was replaced with the project URL https://hoops.dumbmodel.com. Fetching code reads any contact address from the HOOPS_CONTACT environment variable, defaulting to the project URL; no address is committed. Git history was not rewritten, so the old string remains in history."
  }
 }
