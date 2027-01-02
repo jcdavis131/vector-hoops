@@ -63,6 +63,9 @@
     "methods.html": {
       "budget_bytes": 259072
     },
+    "models/emb-bo.html": {
+      "budget_bytes": 32768
+    },
     "models/emb-v7.html": {
       "budget_bytes": 32768
     },

@@ -68,7 +68,13 @@ def test_mirror_parity():
 
 
 def test_pages_include_resolver_once():
-    for page in ("index.html", "games.html", "players.html",
-                 "research.html", "draft-night.html"):
+    pages = (
+        "index.html",
+        "games.html",
+        "players.html",
+        "research.html",
+        "draft-night.html",
+    )
+    for page in pages:
         s = (R / page).read_text()
         assert s.count("/assets/model-flag.js?v=") == 1, page
