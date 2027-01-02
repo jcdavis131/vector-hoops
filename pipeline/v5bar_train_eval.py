@@ -34,6 +34,7 @@ a degraded matrix would understate v5 and must not be reported as the bar.
 Writes pipeline/v5bar_results.json. Never writes served assets; training
 outputs land in pipeline/data/_scratch + pipeline/data/runs/v5bar-*.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -55,11 +56,14 @@ BO_REFERENCE = {
     "source": "hoops-embedding/bo/REPORT-BO.md finals ensemble",
     "val": {"n": 776, "top1": 0.5361, "top5": 0.7758},
     "test": {"n": 397, "top1": 0.5592, "top5": 0.8136},
-    "v7": {"val": {"n": 776, "top1": 0.4549, "top5": 0.6856},
-           "test": {"n": 397, "top1": 0.5214, "top5": 0.7179}},
+    "v7": {
+        "val": {"n": 776, "top1": 0.4549, "top5": 0.6856},
+        "test": {"n": 397, "top1": 0.5214, "top5": 0.7179},
+    },
     "v5_transductive_not_comparable": {
         "val": {"n": 776, "top1": 0.7655, "top5": 0.933},
-        "test": {"n": 397, "top1": 0.7859, "top5": 0.9471}},
+        "test": {"n": 397, "top1": 0.7859, "top5": 0.9471},
+    },
 }
 SPLIT_SEASONS = {"val": (2022, 2023), "test": (2024, 2025)}
 
@@ -77,9 +81,12 @@ def evaluate(emb: np.ndarray, pids: np.ndarray, seasons: np.ndarray) -> dict:
     cand_by_season = {int(s): np.where(years == s)[0] for s in np.unique(years)}
     res = {}
     for name, split_seasons in SPLIT_SEASONS.items():
-        qs = [i for i in range(len(pids))
-              if int(years[i]) in split_seasons
-              and (int(pids[i]), int(years[i]) + 1) in by]
+        qs = [
+            i
+            for i in range(len(pids))
+            if int(years[i]) in split_seasons
+            and (int(pids[i]), int(years[i]) + 1) in by
+        ]
         h1 = h5 = 0
         for i in qs:
             cand = cand_by_season[int(years[i]) + 1]
@@ -88,17 +95,22 @@ def evaluate(emb: np.ndarray, pids: np.ndarray, seasons: np.ndarray) -> dict:
             rank = int((sims > sims[np.where(cand == tgt)[0][0]]).sum())
             h1 += rank == 0
             h5 += rank < 5
-        res[name] = {"n": len(qs),
-                     "top1": round(h1 / max(len(qs), 1), 4),
-                     "top5": round(h5 / max(len(qs), 1), 4)}
+        res[name] = {
+            "n": len(qs),
+            "top1": round(h1 / max(len(qs), 1), 4),
+            "top5": round(h5 / max(len(qs), 1), 4),
+        }
     return res
 
 
 def preflight() -> dict:
     matrix = DATA / "train_matrix.npz"
     manifest_path = DATA / "feature_manifest.json"
-    info = {"train_matrix": str(matrix), "exists": matrix.exists(),
-            "feature_manifest_exists": manifest_path.exists()}
+    info = {
+        "train_matrix": str(matrix),
+        "exists": matrix.exists(),
+        "feature_manifest_exists": manifest_path.exists(),
+    }
     if not matrix.exists() or not manifest_path.exists():
         info["status"] = "blocked_missing_bundle"
         return info
@@ -107,8 +119,11 @@ def preflight() -> dict:
     info["matrix_keys"] = sorted(npz.files)
     info["z_shape"] = list(npz["Z"].shape) if "Z" in npz.files else None
     info["n_features_manifest"] = len(manifest.get("features", []))
-    info["families"] = sorted(manifest.get("families", {}).keys()) \
-        if isinstance(manifest.get("families"), dict) else manifest.get("families")
+    info["families"] = (
+        sorted(manifest.get("families", {}).keys())
+        if isinstance(manifest.get("families"), dict)
+        else manifest.get("families")
+    )
     info["train_matrix_sha256"] = hashlib.sha256(matrix.read_bytes()).hexdigest()
     n_feat = info["z_shape"][1] if info["z_shape"] else 0
     if n_feat <= 15:
@@ -120,20 +135,41 @@ def preflight() -> dict:
 
 def train_one(epochs: int, seed: int) -> dict:
     run_dir = DATA / "runs" / f"v5bar-e{epochs}-s{seed}"
-    cmd = [sys.executable, str(ROOT / "pipeline" / "train_mtnn.py"),
-           "--recipe", "legacy-v5-refit",
-           "--phase", "select", "--dim", "64",
-           "--epochs", str(epochs), "--batch", "512",
-           "--seed", str(seed), "--device", "cuda",
-           "--val-every", "0", "--no-best-checkpoint",
-           "--run-dir", str(run_dir)]
+    cmd = [
+        sys.executable,
+        str(ROOT / "pipeline" / "train_mtnn.py"),
+        "--recipe",
+        "legacy-v5-refit",
+        "--phase",
+        "select",
+        "--dim",
+        "64",
+        "--epochs",
+        str(epochs),
+        "--batch",
+        "512",
+        "--seed",
+        str(seed),
+        "--device",
+        "cuda",
+        "--val-every",
+        "0",
+        "--no-best-checkpoint",
+        "--run-dir",
+        str(run_dir),
+    ]
     print("RUN", " ".join(cmd), flush=True)
     t0 = time.time()
     proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     tail = (proc.stdout or "")[-4000:] + (proc.stderr or "")[-2000:]
     print(tail, flush=True)
-    rec = {"epochs": epochs, "seed": seed, "returncode": proc.returncode,
-           "secs": round(time.time() - t0, 1), "log_tail": tail}
+    rec = {
+        "epochs": epochs,
+        "seed": seed,
+        "returncode": proc.returncode,
+        "secs": round(time.time() - t0, 1),
+        "log_tail": tail,
+    }
     if proc.returncode != 0:
         return rec
     src = DATA / "_scratch" / "embedding_v3.npz"
@@ -142,8 +178,7 @@ def train_one(epochs: int, seed: int) -> dict:
     shutil.copy2(src, dst)
     npz = np.load(dst, allow_pickle=False)
     rec["emb_shape"] = list(npz["E"].shape)
-    rec["eval"] = evaluate(npz["E"].astype(np.float64),
-                           npz["player_id"], npz["season"])
+    rec["eval"] = evaluate(npz["E"].astype(np.float64), npz["player_id"], npz["season"])
     rec["_emb"] = npz["E"].astype(np.float64)
     rec["_pids"] = npz["player_id"]
     rec["_seasons"] = npz["season"]
@@ -152,15 +187,18 @@ def train_one(epochs: int, seed: int) -> dict:
 
 def main() -> int:
     t0 = time.time()
-    payload = {"protocol": "season-split next-season retrieval (BO protocol)",
-               "recipe": "legacy-v5-refit + phase=select dim=64 val-every=0 "
-                         "no-best-checkpoint batch=512 device=cuda",
-               "splits": {"train": "<=2021", "val": "2022,2023",
-                          "test": "2024,2025"},
-               "caveats": ["robust-scaling + era-align procrustes are "
-                           "unsupervised per-season preprocessing over all "
-                           "rows (v5 recipe); supervised loss train rows only"],
-               "bo_reference": BO_REFERENCE}
+    payload = {
+        "protocol": "season-split next-season retrieval (BO protocol)",
+        "recipe": "legacy-v5-refit + phase=select dim=64 val-every=0 "
+        "no-best-checkpoint batch=512 device=cuda",
+        "splits": {"train": "<=2021", "val": "2022,2023", "test": "2024,2025"},
+        "caveats": [
+            "robust-scaling + era-align procrustes are "
+            "unsupervised per-season preprocessing over all "
+            "rows (v5 recipe); supervised loss train rows only"
+        ],
+        "bo_reference": BO_REFERENCE,
+    }
     pre = preflight()
     payload["preflight"] = pre
     print("preflight", json.dumps(pre), flush=True)
