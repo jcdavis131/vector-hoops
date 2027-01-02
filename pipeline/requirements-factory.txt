@@ -1,0 +1,11 @@
+# Data-factory lane only. Install into the factory venv, never the site or
+# system python, and not in CI's offline gates (pipeline/requirements.txt):
+#
+#   python3 -m venv ~/workspace/hoops-embedding/factory-venv
+#   ~/workspace/hoops-embedding/factory-venv/bin/pip install -r pipeline/requirements-factory.txt
+#
+# pyarrow is for the planned nba_injury_reports source
+# (pipeline/datafactory/policy.json): every version of the league's injury
+# report is 67 MB a season as CSV, 0.9 MB as Parquet. Pinned exactly
+# (Cameron, 2027-01-01) so the lake format does not drift with a wheel bump.
+pyarrow==27.0.0

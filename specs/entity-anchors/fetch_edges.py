@@ -6,6 +6,7 @@ Only sources/targets already in our layers are kept.
 """
 
 import json
+import os
 import sys
 import time
 import urllib.parse
@@ -14,7 +15,8 @@ from pathlib import Path
 
 S = Path(__file__).resolve().parent
 D = S / "v2"
-UA = {"User-Agent": "atlas-anchor-fetch/1.0 (research; contact: jc@example.com)"}
+_CONTACT = os.environ.get("HOOPS_CONTACT", "").strip() or "https://hoops.dumbmodel.com"
+UA = {"User-Agent": f"atlas-anchor-fetch/1.0 (research; contact: {_CONTACT})"}
 
 
 def sp_sparql(q):
