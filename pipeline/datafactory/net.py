@@ -21,7 +21,8 @@ from typing import Any
 from ingest import BlockedError, FetchError, is_network_error
 
 CONTACT_ENV = "HOOPS_CONTACT"  # a web page or address the owner is happy to publish; Wikimedia asks for one
-DEFAULT_CONTACT = "https://hoops.dumbmodel.com"  # project URL; a personal address belongs in HOOPS_CONTACT, never committed
+# Project URL; a personal address belongs in HOOPS_CONTACT, never committed.
+DEFAULT_CONTACT = "https://hoops.dumbmodel.com"
 RETRIES = 4
 PAUSE_S = 1.0
 SLOW_S, SLOW_PAUSE_S = 1.0, 5.0  # Wikimedia asks for a longer pause after a slow reply
