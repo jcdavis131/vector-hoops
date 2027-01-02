@@ -5,6 +5,7 @@ these tests pin the honesty invariants so flipping retrieved on requires
 a sha-verified bundle, and pin root<->public mirror parity for every file
 this change touches.
 """
+
 import json
 import pathlib
 
